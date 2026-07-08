@@ -2,54 +2,82 @@
   "expo": {
     "name": "Dark Messenger",
     "slug": "dark-messenger",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "splash": {
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0a0a0a"
+      "backgroundColor": "#0a0a0f"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.darkmessenger.app"
+      "bundleIdentifier": "com.yourcompany.darkmessenger",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio", "fetch"],
+        "NSMicrophoneUsageDescription": "This app needs microphone access for voice calls.",
+        "NSCameraUsageDescription": "This app needs camera access for video calls and QR scanning."
+      }
     },
     "android": {
-      "package": "com.darkmessenger.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a0a0f"
+      },
+      "package": "com.yourcompany.darkmessenger",
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS",
         "READ_EXTERNAL_STORAGE",
         "WRITE_EXTERNAL_STORAGE",
+        "NOTIFICATIONS",
         "USE_BIOMETRIC",
-        "USE_FINGERPRINT",
-        "POST_NOTIFICATIONS",
-        "android.permission.CAMERA"
+        "USE_FINGERPRINT"
       ]
     },
     "plugins": [
+
       [
-        "expo-build-properties",
+      "expo-webrtc",
         {
-          "android": {
-            "enableJsc": false
-          },
-          "ios": {
-            "useFrameworks": "static"
-          }
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera for video calls and QR scanning.",
+          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone for voice and video calls."
+        }
+       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera for QR scanning and video calls."
         }
       ],
-      "expo-barcode-scanner",
-      "expo-secure-store",
-      "react-native-quick-crypto",
-      "react-native-compressor"
-    ],
-    "extra": {
-      "eas": {
-        "projectId": "0c2c25fb-5160-4be2-a67c-22faca448f2c"
-      }
-    }
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID for unlocking the app."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#6c5ce7"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow $(PRODUCT_NAME) to access your photos for sharing images."
+        }
+      ],
+      [
+        "expo-document-picker",
+        {
+          "iCloudContainerEnvironment": "Production"
+        }
+      ]
+    ]
   }
 }
