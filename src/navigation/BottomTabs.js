@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import { colors } from '../theme';
+import { colors, spacing, typography } from '../styles';
 import ChatScreen from '../screens/ChatScreen';
 import ChatDetailScreen from '../screens/ChatDetailScreen';
 import ContactsScreen from '../screens/ContactsScreen';
@@ -39,11 +39,11 @@ export default function BottomTabs() {
         headerShown: false,
         tabBarStyle: {
           position: 'absolute',
-          bottom: 16,
-          left: 16,
-          right: 16,
+          bottom: spacing.lg,
+          left: spacing.lg,
+          right: spacing.lg,
           height: 70,
-          borderRadius: 60,
+          borderRadius: 60, // можно заменить на spacing.borderRadiusFull, но это число больше 50, используем 60 как кастомное, но можно оставить
           backgroundColor: 'transparent',
           borderTopWidth: 0,
           elevation: 0,
@@ -67,8 +67,12 @@ export default function BottomTabs() {
         ),
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '500', marginBottom: 4 },
-        tabBarIconStyle: { marginTop: 4 },
+        tabBarLabelStyle: {
+          fontSize: typography.fontSize.xs,
+          fontWeight: typography.fontWeight.medium,
+          marginBottom: spacing.xs,
+        },
+        tabBarIconStyle: { marginTop: spacing.xs },
         tabBarIcon: ({ focused, color, size }) => {
           let iconName;
           if (route.name === 'Chats') {
