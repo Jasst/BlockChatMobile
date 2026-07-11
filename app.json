@@ -39,14 +39,6 @@
       ]
     },
     "plugins": [
-
-      [
-      "expo-webrtc",
-        {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera for video calls and QR scanning.",
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone for voice and video calls."
-        }
-       ],
       [
         "expo-camera",
         {
