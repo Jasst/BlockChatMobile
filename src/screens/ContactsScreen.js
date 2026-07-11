@@ -15,7 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
-import { colors } from '../theme';
+import { colors, spacing, typography, commonStyles, glassStyle } from '../styles';
 import { GlassCard } from '../components/GlassCard';
 import { OvalButton } from '../components/OvalButton';
 import { getContacts, addContact, deleteContact, editContact } from '../api';
@@ -154,7 +154,6 @@ export default function ContactsScreen() {
 
   // ===== ОТПРАВКА КОНТАКТА (ВИЗИТКИ) =====
   const handleShareContact = (contact) => {
-    // Переходим на экран чатов с параметром для отправки контакта
     navigation.navigate('Chat', {
       shareContact: { address: contact.address, name: contact.name },
     });
@@ -184,44 +183,44 @@ export default function ContactsScreen() {
 
     return (
       <TouchableOpacity
-        style={styles.item}
+        style={localStyles.item}
         activeOpacity={0.7}
         onPress={() => handlePressContact(item)}
         onLongPress={() => handleDelete(item.address, item.name)}
       >
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials}</Text>
+        <View style={[commonStyles.avatar, localStyles.avatar]}>
+          <Text style={commonStyles.avatarText}>{initials}</Text>
         </View>
-        <View style={styles.itemInfo}>
-          <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
+        <View style={localStyles.itemInfo}>
+          <Text style={localStyles.name} numberOfLines={1}>{item.name}</Text>
           <TouchableOpacity
             onPress={() => handleCopyAddress(item.address)}
-            style={styles.addressRow}
+            style={localStyles.addressRow}
           >
-            <Text style={styles.address} numberOfLines={1}>
+            <Text style={localStyles.address} numberOfLines={1}>
               {item.address.slice(0, 12)}…{item.address.slice(-4)}
             </Text>
-            <Ionicons name="copy-outline" size={14} color={colors.textMuted} style={styles.copyIcon} />
+            <Ionicons name="copy-outline" size={14} color={colors.textMuted} style={localStyles.copyIcon} />
           </TouchableOpacity>
         </View>
-        <View style={styles.actions}>
+        <View style={localStyles.actions}>
           <TouchableOpacity
             onPress={() => handleEdit(item)}
-            style={styles.actionBtn}
+            style={localStyles.actionBtn}
             hitSlop={8}
           >
             <Ionicons name="pencil-outline" size={20} color={colors.textMuted} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => handleShareContact(item)}
-            style={styles.actionBtn}
+            style={localStyles.actionBtn}
             hitSlop={8}
           >
             <Ionicons name="share-outline" size={20} color={colors.accent} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => handleDelete(item.address, item.name)}
-            style={styles.actionBtn}
+            style={localStyles.actionBtn}
             hitSlop={8}
           >
             <Ionicons name="trash-outline" size={20} color={colors.danger} />
@@ -232,16 +231,16 @@ export default function ContactsScreen() {
   };
 
   const renderEmpty = () => (
-    <View style={styles.emptyContainer}>
+    <View style={commonStyles.emptyContainer}>
       <Ionicons name="people-outline" size={64} color="#444" />
-      <Text style={styles.empty}>No contacts yet</Text>
-      <Text style={styles.emptySub}>Add a contact to start chatting</Text>
+      <Text style={commonStyles.empty}>No contacts yet</Text>
+      <Text style={commonStyles.emptySub}>Add a contact to start chatting</Text>
     </View>
   );
 
   if (loading) {
     return (
-      <View style={styles.loader}>
+      <View style={localStyles.loader}>
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
@@ -249,11 +248,11 @@ export default function ContactsScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={commonStyles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Contacts</Text>
+      <View style={commonStyles.header}>
+        <Text style={commonStyles.headerTitle}>Contacts</Text>
         <OvalButton
           title="Scan QR"
           onPress={() => setScannerVisible(true)}
@@ -261,18 +260,18 @@ export default function ContactsScreen() {
         />
       </View>
 
-      <GlassCard style={styles.formCard}>
+      <GlassCard style={localStyles.formCard}>
         <TextInput
-          style={styles.input}
+          style={commonStyles.input}
           placeholder="Contact name"
           placeholderTextColor={colors.textMuted}
           value={name}
           onChangeText={setName}
           maxLength={50}
         />
-        <View style={styles.addressRow}>
+        <View style={localStyles.addressRowWithPaste}>
           <TextInput
-            style={[styles.input, styles.addressInput]}
+            style={[commonStyles.input, localStyles.addressInput]}
             placeholder="Address (64 hex chars)"
             placeholderTextColor={colors.textMuted}
             value={address}
@@ -281,7 +280,7 @@ export default function ContactsScreen() {
             autoCorrect={false}
             maxLength={64}
           />
-          <TouchableOpacity style={styles.pasteBtn} onPress={handlePasteAddress}>
+          <TouchableOpacity style={localStyles.pasteBtn} onPress={handlePasteAddress}>
             <Ionicons name="clipboard-outline" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
@@ -290,7 +289,7 @@ export default function ContactsScreen() {
           primary
           loading={adding}
           onPress={handleAdd}
-          style={styles.fullWidth}
+          style={localStyles.fullWidth}
           disabled={adding || !name.trim() || !address.trim()}
         />
       </GlassCard>
@@ -300,8 +299,8 @@ export default function ContactsScreen() {
         keyExtractor={(item) => item.address}
         renderItem={renderItem}
         ListEmptyComponent={renderEmpty}
-        style={styles.list}
-        contentContainerStyle={contacts.length === 0 ? styles.emptyContent : styles.listContent}
+        style={localStyles.list}
+        contentContainerStyle={contacts.length === 0 ? localStyles.emptyContent : localStyles.listContent}
         showsVerticalScrollIndicator={false}
         refreshing={loading}
         onRefresh={loadContacts}
@@ -317,68 +316,42 @@ export default function ContactsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgPrimary,
-    padding: 16,
-  },
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+const localStyles = StyleSheet.create({
   loader: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  headerTitle: {
-    color: colors.textMain,
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
   formCard: {
-    marginBottom: 16,
-    padding: 16,
+    marginBottom: spacing.lg,
+    padding: spacing.lg,
   },
-  input: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    borderRadius: 50,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    color: colors.textMain,
-    marginBottom: 12,
-    fontSize: 14,
-  },
-  addressRow: {
+  addressRowWithPaste: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   addressInput: {
     flex: 1,
     marginBottom: 0,
-    marginRight: 8,
+    marginRight: spacing.sm,
   },
   pasteBtn: {
-    padding: 10,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    padding: spacing.sm,
+    borderRadius: spacing.borderRadiusFull,
+    backgroundColor: colors.bgDark,
   },
   fullWidth: {
     width: '100%',
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   list: {
     flex: 1,
   },
   listContent: {
-    paddingBottom: 20,
+    paddingBottom: spacing.xl,
   },
   emptyContent: {
     flex: 1,
@@ -386,66 +359,43 @@ const styles = StyleSheet.create({
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 4,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: colors.glassBorder,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  avatarText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
+    marginRight: spacing.md,
   },
   itemInfo: {
     flex: 1,
   },
   name: {
     color: colors.textMain,
-    fontSize: 16,
-    fontWeight: '500',
-    marginBottom: 2,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.medium,
+    marginBottom: spacing.xs,
   },
   address: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: typography.fontSize.sm,
     fontFamily: 'monospace',
-    marginRight: 4,
+    marginRight: spacing.xs,
+  },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   copyIcon: {
-    marginLeft: 4,
+    marginLeft: spacing.xs,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   actionBtn: {
-    padding: 8,
-    borderRadius: 20,
-    marginLeft: 4,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 60,
-  },
-  empty: {
-    color: colors.textMuted,
-    fontSize: 18,
-    marginTop: 16,
-  },
-  emptySub: {
-    color: '#666',
-    fontSize: 14,
-    marginTop: 8,
+    padding: spacing.sm,
+    borderRadius: spacing.borderRadiusFull,
+    marginLeft: spacing.xs,
   },
 });

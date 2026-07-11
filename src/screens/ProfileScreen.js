@@ -9,7 +9,6 @@ import {
   ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import useUserStore from '../store/userStore';
 import { storage } from '../utils/storage';
 import QRCodeDisplay from '../components/QRCodeDisplay';
@@ -17,7 +16,7 @@ import * as Notifications from 'expo-notifications';
 import { GlassCard } from '../components/GlassCard';
 import { OvalButton } from '../components/OvalButton';
 import { GlassModal } from '../components/GlassModal';
-import { colors, glassStyle } from '../theme';
+import { colors, spacing, typography, commonStyles } from '../styles';
 
 export default function ProfileScreen() {
   const { address, logout } = useUserStore();
@@ -34,7 +33,6 @@ export default function ProfileScreen() {
 
   const copyAddress = () => {
     if (address) {
-      // используем Clipboard API
       Alert.alert('Copied', address.slice(0, 16) + '…');
     }
   };
@@ -49,13 +47,11 @@ export default function ProfileScreen() {
   };
 
   const handleRevealMnemonic = () => {
-    // Просто показываем модалку (без дополнительного подтверждения, как в вебе)
     setMnemonicModalVisible(true);
     setShowMnemonic(true);
   };
 
   const downloadQR = () => {
-    // Можно использовать react-native-view-shot для сохранения
     Alert.alert('Download QR', 'Function not implemented in this demo');
   };
 
@@ -64,39 +60,39 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassCard style={styles.card}>
-        <Text style={styles.label}>Your Address</Text>
-        <View style={styles.addressRow}>
-          <Text style={styles.address}>{address || 'Not set'}</Text>
-          <TouchableOpacity onPress={copyAddress} style={styles.iconBtn}>
+    <ScrollView style={commonStyles.container}>
+      <GlassCard style={localStyles.card}>
+        <Text style={commonStyles.label}>Your Address</Text>
+        <View style={localStyles.addressRow}>
+          <Text style={localStyles.address}>{address || 'Not set'}</Text>
+          <TouchableOpacity onPress={copyAddress} style={localStyles.iconBtn}>
             <Ionicons name="copy-outline" size={20} color={colors.accent} />
           </TouchableOpacity>
         </View>
-        <View style={styles.qrContainer}>
+        <View style={localStyles.qrContainer}>
           <QRCodeDisplay value={address} size={150} />
-          <View style={styles.qrActions}>
+          <View style={localStyles.qrActions}>
             <OvalButton title="Download" onPress={downloadQR} />
             <OvalButton title="Share" onPress={shareQR} />
           </View>
         </View>
       </GlassCard>
 
-      <GlassCard style={styles.card}>
-        <Text style={styles.label}>Recovery Phrase</Text>
+      <GlassCard style={localStyles.card}>
+        <Text style={commonStyles.label}>Recovery Phrase</Text>
         <OvalButton
           title="🔐 Export Mnemonic"
           primary
           onPress={handleRevealMnemonic}
-          style={styles.fullWidth}
+          style={localStyles.fullWidth}
         />
       </GlassCard>
 
-      <GlassCard style={styles.card}>
+      <GlassCard style={localStyles.card}>
         <OvalButton
           title="🔔 Enable Notifications"
           onPress={requestNotifications}
-          style={styles.fullWidth}
+          style={localStyles.fullWidth}
         />
         <OvalButton
           title="🚪 Logout"
@@ -106,7 +102,7 @@ export default function ProfileScreen() {
               { text: 'Logout', style: 'destructive', onPress: logout },
             ]);
           }}
-          style={[styles.fullWidth, styles.logoutBtn]}
+          style={[localStyles.fullWidth, localStyles.logoutBtn]}
         />
       </GlassCard>
 
@@ -118,7 +114,7 @@ export default function ProfileScreen() {
         }}
         title="Your Mnemonic"
       >
-        <Text style={styles.mnemonicText}>
+        <Text style={localStyles.mnemonicText}>
           {showMnemonic ? mnemonic : '••••••••'}
         </Text>
         <OvalButton
@@ -127,66 +123,57 @@ export default function ProfileScreen() {
             setMnemonicModalVisible(false);
             setShowMnemonic(false);
           }}
-          style={{ marginTop: 16 }}
+          style={{ marginTop: spacing.lg }}
         />
       </GlassModal>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgPrimary,
-    padding: 16,
-  },
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+const localStyles = StyleSheet.create({
   card: {
-    marginBottom: 20,
-  },
-  label: {
-    color: colors.textMuted,
-    fontSize: 14,
-    marginBottom: 8,
+    marginBottom: spacing.xl,
   },
   addressRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   address: {
     color: colors.textMain,
-    fontSize: 16,
+    fontSize: typography.fontSize.lg,
     fontFamily: 'monospace',
     flex: 1,
   },
   iconBtn: {
-    padding: 8,
+    padding: spacing.sm,
   },
   qrContainer: {
     alignItems: 'center',
-    marginVertical: 12,
+    marginVertical: spacing.md,
   },
   qrActions: {
     flexDirection: 'row',
-    gap: 12,
-    marginTop: 16,
+    gap: spacing.md,
+    marginTop: spacing.lg,
   },
   fullWidth: {
     width: '100%',
   },
   logoutBtn: {
-    marginTop: 12,
+    marginTop: spacing.md,
     borderColor: colors.danger,
     borderWidth: 1,
   },
   mnemonicText: {
     color: colors.textMain,
-    fontSize: 16,
+    fontSize: typography.fontSize.lg,
     textAlign: 'center',
-    paddingVertical: 16,
+    paddingVertical: spacing.lg,
     fontFamily: 'monospace',
-    backgroundColor: 'rgba(0,0,0,0.2)',
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: colors.bgDark,
+    borderRadius: spacing.borderRadiusSmall,
+    padding: spacing.lg,
   },
 });

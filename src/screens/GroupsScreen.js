@@ -9,11 +9,9 @@ import {
   TextInput,
   StyleSheet,
   ActivityIndicator,
-  ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
-import { colors, glassStyle } from '../theme';
+import { colors, spacing, typography, commonStyles, glassStyle } from '../styles';
 import { GlassCard } from '../components/GlassCard';
 import { OvalButton } from '../components/OvalButton';
 import { GlassModal } from '../components/GlassModal';
@@ -132,17 +130,17 @@ export default function GroupsScreen() {
   const renderItem = ({ item }) => {
     const isCreator = item.creator === myAddress;
     return (
-      <GlassCard style={styles.groupCard}>
-        <View style={styles.groupInfo}>
-          <Text style={styles.groupName}>{item.name}</Text>
-          <Text style={styles.groupMeta}>{item.members.length} members</Text>
+      <GlassCard style={localStyles.groupCard}>
+        <View style={localStyles.groupInfo}>
+          <Text style={localStyles.groupName}>{item.name}</Text>
+          <Text style={localStyles.groupMeta}>{item.members.length} members</Text>
         </View>
-        <View style={styles.groupActions}>
-          <TouchableOpacity onPress={() => openDetail(item)} style={styles.iconButton}>
+        <View style={localStyles.groupActions}>
+          <TouchableOpacity onPress={() => openDetail(item)} style={localStyles.iconButton}>
             <Ionicons name="information-circle-outline" size={24} color={colors.textMain} />
           </TouchableOpacity>
           {isCreator && (
-            <TouchableOpacity onPress={() => handleDelete(item.id, item.name)} style={styles.iconButton}>
+            <TouchableOpacity onPress={() => handleDelete(item.id, item.name)} style={localStyles.iconButton}>
               <Ionicons name="trash-outline" size={24} color={colors.danger} />
             </TouchableOpacity>
           )}
@@ -153,16 +151,16 @@ export default function GroupsScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loader}>
+      <View style={localStyles.loader}>
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Groups</Text>
+    <View style={commonStyles.container}>
+      <View style={commonStyles.header}>
+        <Text style={commonStyles.headerTitle}>Groups</Text>
         <OvalButton title="+ New Group" primary onPress={() => setModalVisible(true)} />
       </View>
 
@@ -170,8 +168,8 @@ export default function GroupsScreen() {
         data={groups}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
-        ListEmptyComponent={<Text style={styles.empty}>No groups</Text>}
-        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={<Text style={localStyles.empty}>No groups</Text>}
+        contentContainerStyle={localStyles.listContent}
       />
 
       {/* Modal создания группы */}
@@ -187,16 +185,16 @@ export default function GroupsScreen() {
         }
       >
         <TextInput
-          style={styles.input}
+          style={commonStyles.input}
           placeholder="Group name"
           placeholderTextColor={colors.textMuted}
           value={groupName}
           onChangeText={setGroupName}
         />
-        <Text style={styles.label}>Members (addresses)</Text>
-        <View style={styles.membersInputRow}>
+        <Text style={commonStyles.label}>Members (addresses)</Text>
+        <View style={localStyles.membersInputRow}>
           <TextInput
-            style={[styles.input, { flex: 1, marginRight: 8 }]}
+            style={[commonStyles.input, { flex: 1, marginBottom: 0, marginRight: spacing.sm }]}
             placeholder="Add address"
             placeholderTextColor={colors.textMuted}
             value={selectedMembers.join(', ')}
@@ -206,7 +204,6 @@ export default function GroupsScreen() {
             <Ionicons name="qr-code-outline" size={28} color={colors.accent} />
           </TouchableOpacity>
         </View>
-        {/* Здесь можно добавить список выбранных членов */}
       </GlassModal>
 
       {/* Modal деталей группы */}
@@ -218,21 +215,21 @@ export default function GroupsScreen() {
           <OvalButton title="Close" onPress={() => setDetailModalVisible(false)} />
         }
       >
-        <Text style={styles.label}>Members</Text>
+        <Text style={commonStyles.label}>Members</Text>
         {currentGroup?.members.map((addr) => (
-          <View key={addr} style={styles.memberRow}>
-            <Text style={styles.memberAddress}>{addr.slice(0, 16)}…</Text>
+          <View key={addr} style={localStyles.memberRow}>
+            <Text style={localStyles.memberAddress}>{addr.slice(0, 16)}…</Text>
             {addr !== myAddress && addr !== currentGroup?.creator && (
               <TouchableOpacity onPress={() => handleRemoveMember(addr)}>
                 <Ionicons name="close-circle" size={20} color={colors.danger} />
               </TouchableOpacity>
             )}
-            {addr === currentGroup?.creator && <Text style={styles.creatorBadge}>Owner</Text>}
+            {addr === currentGroup?.creator && <Text style={localStyles.creatorBadge}>Owner</Text>}
           </View>
         ))}
-        <View style={styles.addMemberRow}>
+        <View style={localStyles.addMemberRow}>
           <TextInput
-            style={[styles.input, { flex: 1, marginRight: 8 }]}
+            style={[commonStyles.input, { flex: 1, marginBottom: 0, marginRight: spacing.sm }]}
             placeholder="Add member address"
             placeholderTextColor={colors.textMuted}
             value={newMemberAddress}
@@ -258,34 +255,19 @@ export default function GroupsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgPrimary,
-    padding: 16,
-  },
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+const localStyles = StyleSheet.create({
   loader: {
     flex: 1,
     justifyContent: 'center',
     backgroundColor: colors.bgPrimary,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  headerTitle: {
-    color: colors.textMain,
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
   listContent: {
-    paddingBottom: 20,
+    paddingBottom: spacing.xl,
   },
   groupCard: {
-    marginBottom: 12,
-    padding: 16,
+    marginBottom: spacing.md,
+    padding: spacing.lg,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -295,38 +277,24 @@ const styles = StyleSheet.create({
   },
   groupName: {
     color: colors.textMain,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.semibold,
   },
   groupMeta: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: typography.fontSize.sm,
   },
   groupActions: {
     flexDirection: 'row',
-    gap: 12,
+    gap: spacing.md,
   },
   iconButton: {
-    padding: 4,
+    padding: spacing.xs,
   },
   empty: {
     color: colors.textMuted,
     textAlign: 'center',
-    marginTop: 40,
-  },
-  input: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    borderRadius: 50,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    color: colors.textMain,
-    marginBottom: 12,
-  },
-  label: {
-    color: colors.textMuted,
-    marginBottom: 8,
+    marginTop: spacing.huge,
   },
   membersInputRow: {
     flexDirection: 'row',
@@ -336,22 +304,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: colors.glassBorder,
   },
   memberAddress: {
     color: colors.textMain,
-    fontSize: 14,
+    fontSize: typography.fontSize.md,
   },
   creatorBadge: {
     color: colors.accent,
-    fontSize: 12,
-    fontWeight: 'bold',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
   },
   addMemberRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 12,
+    marginTop: spacing.md,
   },
 });

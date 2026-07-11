@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import { colors, glassStyle } from '../theme';
+import { colors, spacing, typography, glassStyle, commonStyles } from '../styles';
 import { OvalButton } from '../components/OvalButton';
 import useUserStore from '../store/userStore';
 import { decryptMnemonic, clearEncryptedMnemonic, hasEncryptedMnemonic } from '../utils/secureStorage';
@@ -49,16 +49,14 @@ export default function UnlockScreen({ navigation }) {
   const lockoutIntervalRef = useRef(null);
   const appStateRef = useRef(AppState.currentState);
 
-  // ===== 1. Инициализация при монтировании =====
+  // ===== 1. Инициализация =====
   useEffect(() => {
     checkBiometricSetup();
     checkEncryptedMnemonicExists();
     loadAttemptsFromStorage();
 
-    // Отслеживаем возврат из фона — сбрасываем биометрию
     const subscription = AppState.addEventListener('change', nextAppState => {
       if (appStateRef.current.match(/inactive|background/) && nextAppState === 'active') {
-        // Приложение вернулось из фона — можно запросить биометрию снова
         if (biometricAvailable && !isLocked && !loading) {
           attemptBiometricUnlock();
         }
@@ -72,7 +70,7 @@ export default function UnlockScreen({ navigation }) {
     };
   }, []);
 
-  // ===== 2. Проверка биометрии и сохранённого пароля =====
+  // ===== 2. Биометрия =====
   const checkBiometricSetup = async () => {
     try {
       const compatible = await LocalAuthentication.hasHardwareAsync();
@@ -90,11 +88,9 @@ export default function UnlockScreen({ navigation }) {
           setBiometricType('biometric');
         }
 
-        // Проверяем, сохранял ли пользователь пароль для биометрии
         const savedPassword = await SecureStore.getItemAsync(BIOMETRIC_PASSWORD_KEY);
         setHasBiometricPassword(!!savedPassword);
 
-        // Автопопытка биометрии через 800мс (чтобы экран успел появиться)
         if (savedPassword) {
           setTimeout(() => attemptBiometricUnlock(), 800);
         }
@@ -189,14 +185,11 @@ export default function UnlockScreen({ navigation }) {
       });
 
       if (result.success) {
-        // Получаем сохранённый пароль из SecureStore
         const savedPassword = await SecureStore.getItemAsync(BIOMETRIC_PASSWORD_KEY);
         if (savedPassword) {
           setPassword(savedPassword);
-          // Автоматически разблокируем с сохранённым паролем
           await performUnlock(savedPassword, true);
         } else {
-          // Первый раз — просим ввести пароль и предлагаем сохранить
           Alert.alert(
             'Biometric Auth',
             'Enter your password once to enable biometric unlock in the future.',
@@ -255,15 +248,13 @@ export default function UnlockScreen({ navigation }) {
         return { success: false, error: 'wrong_password' };
       }
 
-      // ✅ УСПЕХ
+      // УСПЕХ
       setAttempts(0);
       await storage.removeItem('unlock_attempts');
       await storage.removeItem('lockout_end_time');
       Vibration.vibrate([0, 80, 50, 80]);
 
-      // Если разблокировали через пароль (не биометрию) и биометрия доступна — предлагаем сохранить
       if (!fromBiometric && biometricAvailable && !hasBiometricPassword) {
-        // Сохраняем автоматически для удобства
         await savePasswordForBiometric(pwd);
       }
 
@@ -276,7 +267,6 @@ export default function UnlockScreen({ navigation }) {
       setAuthenticated(true);
       setNeedsUnlock(false, null);
 
-      // Получаем nonce
       let nonce = await storage.getItem('nonce');
       if (!nonce) {
         try {
@@ -291,7 +281,6 @@ export default function UnlockScreen({ navigation }) {
         }
       }
 
-      // Инициализация WebSocket
       await initWebSocket();
       startHeartbeat();
       startStatusPolling();
@@ -332,13 +321,12 @@ export default function UnlockScreen({ navigation }) {
     }
   };
 
-  // ===== 8. PIN-код режим =====
+  // ===== 8. PIN =====
   const handlePinUnlock = async () => {
     if (pin.length !== 6) {
       shake();
       return;
     }
-    // PIN — это просто короткий пароль, используем тот же механизм
     const result = await performUnlock(pin);
     if (result.success) {
       navigation.replace('Main');
@@ -397,53 +385,48 @@ export default function UnlockScreen({ navigation }) {
   // ===== RENDER =====
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-      <View style={styles.container}>
-        <BlurView intensity={20} tint="dark" style={[styles.card, glassStyle]}>
-
-          {/* Логотип */}
-          <View style={styles.logoContainer}>
+      <View style={localStyles.container}>
+        <BlurView intensity={20} tint="dark" style={[localStyles.card, glassStyle]}>
+          <View style={localStyles.logoContainer}>
             <Ionicons name="shield-checkmark" size={40} color={colors.accent} />
           </View>
 
-          <Text style={styles.title}>🔐 Unlock Wallet</Text>
-          <Text style={styles.subtitle}>
+          <Text style={localStyles.title}>🔐 Unlock Wallet</Text>
+          <Text style={localStyles.subtitle}>
             Your encrypted wallet was found.{'\n'}Enter password to unlock.
           </Text>
 
-          {/* Биометрическая кнопка */}
           {biometricAvailable && hasBiometricPassword && !isLocked && (
             <TouchableOpacity
-              style={styles.biometricBtn}
+              style={localStyles.biometricBtn}
               onPress={attemptBiometricUnlock}
               activeOpacity={0.8}
             >
               <Ionicons name={getBiometricIcon()} size={32} color={colors.accent} />
-              <Text style={styles.biometricText}>{getBiometricLabel()}</Text>
+              <Text style={localStyles.biometricText}>{getBiometricLabel()}</Text>
             </TouchableOpacity>
           )}
 
-          {/* Переключатель PIN / Password */}
-          <View style={styles.modeToggle}>
+          <View style={localStyles.modeToggle}>
             <TouchableOpacity
-              style={[styles.modeBtn, !usePinMode && styles.modeBtnActive]}
+              style={[localStyles.modeBtn, !usePinMode && localStyles.modeBtnActive]}
               onPress={() => { setUsePinMode(false); setPin(''); }}
             >
-              <Text style={[styles.modeText, !usePinMode && styles.modeTextActive]}>Password</Text>
+              <Text style={[localStyles.modeText, !usePinMode && localStyles.modeTextActive]}>Password</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.modeBtn, usePinMode && styles.modeBtnActive]}
+              style={[localStyles.modeBtn, usePinMode && localStyles.modeBtnActive]}
               onPress={() => { setUsePinMode(true); setPassword(''); }}
             >
-              <Text style={[styles.modeText, usePinMode && styles.modeTextActive]}>PIN</Text>
+              <Text style={[localStyles.modeText, usePinMode && localStyles.modeTextActive]}>PIN</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Поле ввода с анимацией тряски */}
           <Animated.View style={{ transform: [{ translateX: shakeAnim }], width: '100%' }}>
             {!usePinMode ? (
-              <View style={styles.inputWrapper}>
+              <View style={localStyles.inputWrapper}>
                 <TextInput
-                  style={[styles.input, isLocked && styles.inputLocked]}
+                  style={[localStyles.input, isLocked && localStyles.inputLocked]}
                   placeholder="Enter password"
                   placeholderTextColor={colors.textMuted}
                   secureTextEntry={!showPassword}
@@ -456,7 +439,7 @@ export default function UnlockScreen({ navigation }) {
                   textContentType="password"
                 />
                 <TouchableOpacity
-                  style={styles.eyeBtn}
+                  style={localStyles.eyeBtn}
                   onPress={() => setShowPassword(!showPassword)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
@@ -468,16 +451,16 @@ export default function UnlockScreen({ navigation }) {
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={styles.pinContainer}>
+              <View style={localStyles.pinContainer}>
                 {[0, 1, 2, 3, 4, 5].map((i) => (
                   <View key={i} style={[
-                    styles.pinDot,
-                    pin.length > i && styles.pinDotFilled,
-                    isLocked && styles.pinDotLocked
+                    localStyles.pinDot,
+                    pin.length > i && localStyles.pinDotFilled,
+                    isLocked && localStyles.pinDotLocked
                   ]} />
                 ))}
                 <TextInput
-                  style={styles.pinInput}
+                  style={localStyles.pinInput}
                   value={pin}
                   onChangeText={(text) => {
                     if (text.length <= 6 && /^\d*$/.test(text)) {
@@ -497,62 +480,57 @@ export default function UnlockScreen({ navigation }) {
             )}
           </Animated.View>
 
-          {/* Индикатор блокировки */}
           {isLocked && (
-            <View style={styles.lockoutBanner}>
+            <View style={localStyles.lockoutBanner}>
               <Ionicons name="time-outline" size={18} color={colors.danger} />
-              <Text style={styles.lockoutText}>
+              <Text style={localStyles.lockoutText}>
                 🔒 Locked. Try again in {lockoutTimer}s
               </Text>
             </View>
           )}
 
-          {/* Индикатор попыток */}
           {!isLocked && attempts > 0 && (
-            <View style={styles.attemptsContainer}>
-              <View style={styles.attemptsBar}>
+            <View style={localStyles.attemptsContainer}>
+              <View style={localStyles.attemptsBar}>
                 {Array.from({ length: MAX_ATTEMPTS }).map((_, i) => (
                   <View key={i} style={[
-                    styles.attemptDot,
-                    i < attempts && styles.attemptDotUsed
+                    localStyles.attemptDot,
+                    i < attempts && localStyles.attemptDotUsed
                   ]} />
                 ))}
               </View>
-              <Text style={styles.attemptsText}>
+              <Text style={localStyles.attemptsText}>
                 Attempt {attempts} of {MAX_ATTEMPTS}
               </Text>
             </View>
           )}
 
-          {/* Кнопка разблокировки */}
           {!usePinMode && (
             <OvalButton
               title={loading ? 'Unlocking…' : '🔓 Unlock Wallet'}
               primary
               loading={loading}
               onPress={handleUnlock}
-              style={[styles.fullWidth, (isLocked || loading) && styles.disabledBtn]}
+              style={[localStyles.fullWidth, (isLocked || loading) && localStyles.disabledBtn]}
               disabled={loading || isLocked || !password.trim()}
             />
           )}
 
-          {/* Дополнительные действия */}
-          <View style={styles.footerActions}>
+          <View style={localStyles.footerActions}>
             <TouchableOpacity onPress={handleForgotPassword}>
-              <Text style={styles.footerLink}>Forgot password?</Text>
+              <Text style={localStyles.footerLink}>Forgot password?</Text>
             </TouchableOpacity>
 
-            <View style={styles.divider} />
+            <View style={localStyles.divider} />
 
             <TouchableOpacity onPress={handleLogout}>
-              <Text style={[styles.footerLink, styles.dangerLink]}>
+              <Text style={[localStyles.footerLink, localStyles.dangerLink]}>
                 🚪 Log out & clear data
               </Text>
             </TouchableOpacity>
           </View>
 
-          {/* Security note */}
-          <Text style={styles.securityNote}>
+          <Text style={localStyles.securityNote}>
             🔒 Your keys never leave this device
           </Text>
         </BlurView>
@@ -561,79 +539,107 @@ export default function UnlockScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+const localStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 480,
-    padding: 28,
+    padding: spacing.xxl,
     ...glassStyle,
   },
   logoContainer: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: spacing.xl,
     width: 80,
     height: 80,
-    borderRadius: 24,
-    backgroundColor: 'rgba(108, 92, 231, 0.15)',
+    borderRadius: spacing.borderRadius,
+    backgroundColor: colors.accentBg,
     justifyContent: 'center',
     alignSelf: 'center',
     borderWidth: 1,
     borderColor: 'rgba(108, 92, 231, 0.3)',
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: typography.fontSize.huge,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textMain,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: typography.fontSize.base,
     color: colors.textMuted,
-    marginBottom: 24,
+    marginBottom: spacing.xl,
     textAlign: 'center',
     lineHeight: 22,
   },
   biometricBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
-    marginBottom: 16,
-    backgroundColor: 'rgba(108, 92, 231, 0.1)',
-    borderRadius: 16,
+    padding: spacing.lg,
+    marginBottom: spacing.lg,
+    backgroundColor: colors.accentBg,
+    borderRadius: spacing.borderRadiusSmall,
     borderWidth: 1,
     borderColor: 'rgba(108, 92, 231, 0.2)',
   },
   biometricText: {
     color: colors.accent,
-    fontSize: 14,
-    fontWeight: '600',
-    marginTop: 8,
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.semibold,
+    marginTop: spacing.sm,
+  },
+  modeToggle: {
+    flexDirection: 'row',
+    backgroundColor: colors.bgDark,
+    borderRadius: spacing.borderRadiusFull,
+    padding: spacing.xs,
+    marginBottom: spacing.lg,
+    width: '100%',
+  },
+  modeBtn: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.borderRadiusFull,
+    alignItems: 'center',
+  },
+  modeBtnActive: {
+    backgroundColor: colors.accent,
+  },
+  modeText: {
+    color: colors.textMuted,
+    fontWeight: typography.fontWeight.medium,
+    fontSize: typography.fontSize.sm,
+  },
+  modeTextActive: {
+    color: colors.white,
+    fontWeight: typography.fontWeight.bold,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.md,
     position: 'relative',
+    width: '100%',
   },
   input: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: colors.bgDark,
     borderWidth: 1,
     borderColor: colors.glassBorder,
-    borderRadius: 50,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    paddingRight: 48, // место для иконки глаза
+    borderRadius: spacing.borderRadiusFull,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    paddingRight: spacing.xxxl,
     color: colors.textMain,
-    fontSize: 16,
+    fontSize: typography.fontSize.md,
   },
   inputLocked: {
     borderColor: colors.danger,
@@ -641,55 +647,109 @@ const styles = StyleSheet.create({
   },
   eyeBtn: {
     position: 'absolute',
-    right: 12,
-    padding: 4,
+    right: spacing.md,
+    padding: spacing.xs,
+  },
+  pinContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    width: '100%',
+    position: 'relative',
+  },
+  pinDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: colors.glassBorder,
+    marginHorizontal: spacing.sm,
+  },
+  pinDotFilled: {
+    backgroundColor: colors.accent,
+  },
+  pinDotLocked: {
+    backgroundColor: colors.danger,
+    opacity: 0.5,
+  },
+  pinInput: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+    opacity: 0,
   },
   lockoutBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(214, 48, 49, 0.1)',
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    marginBottom: 12,
+    gap: spacing.sm,
+    backgroundColor: colors.dangerBg,
+    borderRadius: spacing.borderRadiusSmall,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    width: '100%',
   },
   lockoutText: {
     color: colors.danger,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  attemptsContainer: {
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+    width: '100%',
+  },
+  attemptsBar: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  attemptDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.glassBorder,
+  },
+  attemptDotUsed: {
+    backgroundColor: colors.danger,
   },
   attemptsText: {
     color: colors.danger,
-    fontSize: 12,
-    textAlign: 'center',
-    marginBottom: 12,
+    fontSize: typography.fontSize.sm,
     opacity: 0.8,
   },
   fullWidth: {
     width: '100%',
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   disabledBtn: {
     opacity: 0.4,
   },
   footerActions: {
-    marginTop: 20,
+    marginTop: spacing.xl,
     alignItems: 'center',
-    gap: 12,
+    gap: spacing.md,
+    width: '100%',
   },
   divider: {
     width: 40,
     height: 1,
     backgroundColor: 'rgba(255,255,255,0.1)',
-    marginVertical: 4,
+    marginVertical: spacing.xs,
   },
   footerLink: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: typography.fontSize.md,
   },
   dangerLink: {
     color: colors.danger,
+  },
+  securityNote: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+    marginTop: spacing.lg,
+    textAlign: 'center',
+    opacity: 0.6,
   },
 });

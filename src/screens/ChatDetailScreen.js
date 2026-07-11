@@ -23,7 +23,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
-import { colors } from '../theme';
+import { commonStyles, colors, spacing, typography, glassStyle } from '../styles'; // ← новый импорт
 import useChatStore from '../store/chatStore';
 import useUserStore from '../store/userStore';
 import { getConversation, addContact } from '../api';
@@ -86,26 +86,26 @@ function MessageImage({ msg, onPress }) {
       else setFailed(true);
     });
     return () => { alive = false; };
-  }, [msg.fileUrl, msg.fileKey, msg.fileIv, msg.fileType]); // ← добавили зависимости
+  }, [msg.fileUrl, msg.fileKey, msg.fileIv, msg.fileType]);
 
   if (failed) {
     return (
-      <View style={styles.fileAttachment}>
+      <View style={localStyles.fileAttachment}>
         <Ionicons name="alert-circle-outline" size={18} color="#aaa" />
-        <Text style={styles.fileName}>Failed to load image</Text>
+        <Text style={localStyles.fileName}>Failed to load image</Text>
       </View>
     );
   }
   if (!uri) {
     return (
-      <View style={styles.imagePlaceholder}>
+      <View style={localStyles.imagePlaceholder}>
         <ActivityIndicator size="small" color={colors.accent} />
       </View>
     );
   }
   return (
     <TouchableOpacity onPress={() => onPress(uri)} activeOpacity={0.9}>
-      <Image source={{ uri }} style={styles.messageImage} resizeMode="cover" />
+      <Image source={{ uri }} style={localStyles.messageImage} resizeMode="cover" />
     </TouchableOpacity>
   );
 }
@@ -132,7 +132,7 @@ export default function ChatDetailScreen({ route, navigation }) {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [lightboxUri, setLightboxUri] = useState(null);
   const [lightboxVisible, setLightboxVisible] = useState(false);
-  const [isRecording, setIsRecording] = useState(false); // <-- ДОБАВИТЬ
+  const [isRecording, setIsRecording] = useState(false);
 
   // Скрываем таб-бар
   useFocusEffect(
@@ -180,7 +180,6 @@ export default function ChatDetailScreen({ route, navigation }) {
   // ===== НОВАЯ ФУНКЦИЯ ДЛЯ ЗАПИСИ =====
   const handleRecordPress = async () => {
     if (isRecording) {
-      // Остановить запись и отправить
       try {
         setIsRecording(false);
         const uri = await audioRecorder.stop();
@@ -190,13 +189,11 @@ export default function ChatDetailScreen({ route, navigation }) {
           name: `voice_${Date.now()}.m4a`,
         };
         setAttachment(file);
-        // Автоматически отправляем
         handleSend();
       } catch (error) {
         Alert.alert('Error', error.message);
       }
     } else {
-      // Начать запись
       try {
         await audioRecorder.start();
         setIsRecording(true);
@@ -207,13 +204,11 @@ export default function ChatDetailScreen({ route, navigation }) {
   };
 
   // Устанавливаем текущий чат в store при входе и сбрасываем при выходе
-   // Устанавливаем текущий чат в store при входе и сбрасываем при выходе
   useEffect(() => {
     setCurrentChat({ address, name, isGroup });
     loadMessages();
     return () => {
       setCurrentChat(null);
-
     };
   }, [address]);
 
@@ -270,7 +265,7 @@ export default function ChatDetailScreen({ route, navigation }) {
   };
 
   const handleCall = (video) => {
-  callManager.makeCall(address, video, name);
+    callManager.makeCall(address, video, name);
   };
 
   useEffect(() => {
@@ -280,28 +275,28 @@ export default function ChatDetailScreen({ route, navigation }) {
       headerTitleStyle: { color: colors.textMain },
       headerTintColor: colors.textMain,
       headerLeft: () => (
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginLeft: 10 }}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginLeft: spacing.md }}>
           <Ionicons name="arrow-back" size={24} color={colors.textMain} />
         </TouchableOpacity>
       ),
       headerRight: () => (
-        <View style={styles.headerActions}>
+        <View style={localStyles.headerActions}>
           {!isGroup && (
-            <TouchableOpacity onPress={() => handleCall(false)} style={styles.headerBtn}>
+            <TouchableOpacity onPress={() => handleCall(false)} style={localStyles.headerBtn}>
               <Ionicons name="call-outline" size={22} color={colors.textMain} />
             </TouchableOpacity>
           )}
           {!isGroup && (
-            <TouchableOpacity onPress={() => handleCall(true)} style={styles.headerBtn}>
+            <TouchableOpacity onPress={() => handleCall(true)} style={localStyles.headerBtn}>
               <Ionicons name="videocam-outline" size={22} color={colors.textMain} />
             </TouchableOpacity>
           )}
           {!isGroup && (
-            <TouchableOpacity onPress={handleAddToContacts} style={styles.headerBtn}>
+            <TouchableOpacity onPress={handleAddToContacts} style={localStyles.headerBtn}>
               <Ionicons name="person-add-outline" size={20} color={colors.textMain} />
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={handleClearConversation} style={styles.headerBtn}>
+          <TouchableOpacity onPress={handleClearConversation} style={localStyles.headerBtn}>
             <Ionicons name="trash-outline" size={20} color={colors.danger} />
           </TouchableOpacity>
         </View>
@@ -311,128 +306,123 @@ export default function ChatDetailScreen({ route, navigation }) {
 
   // ===== ОТПРАВКА КОНТАКТА (визитки) =====
   useEffect(() => {
-  if (route.params?.sendContact && !sendContactHandled.current) {
-    sendContactHandled.current = true;
+    if (route.params?.sendContact && !sendContactHandled.current) {
+      sendContactHandled.current = true;
 
-    const contactName = route.params.name || address.slice(0, 10);
-    const contactAddress = address;
-    const messageText = `Контакт: ${contactName}\nАдрес: ${contactAddress}`;
+      const contactName = route.params.name || address.slice(0, 10);
+      const contactAddress = address;
+      const messageText = `Контакт: ${contactName}\nАдрес: ${contactAddress}`;
 
-    const sendContactMessage = async () => {
-      if (sending) return;
-      setSending(true);
-      try {
-        const result = await sendEncryptedMessage(
-          address,
-          messageText,
-          null,
-          isGroup,
-          isGroup ? address.replace('group:', '') : null
-        );
-        const newMsg = {
-          id: result.tx_id || Date.now(),
-          sender: myAddress,
-          content: messageText,
-          timestamp: Date.now() / 1000,
-          is_mine: true,
-          status: 'sent',
-        };
-        addMessage(newMsg);
-        updateConversationPreview(address, messageText.slice(0, 40));
-        navigation.setParams({ sendContact: undefined });
-      } catch (e) {
-        Alert.alert('Error', 'Failed to send contact');
-      } finally {
-        setSending(false);
-      }
-    };
-
-    // Небольшая задержка, чтобы чат успел загрузиться
-    setTimeout(sendContactMessage, 300);
-  }
-}, [route.params?.sendContact]);
-
-   const loadMessages = async (loadMore = false) => {
-  if (loading) return;
-
-  // ✅ Если не loadMore и есть кеш — показываем кеш мгновенно
-  if (!loadMore) {
-    const cached = getCachedMessages(address);
-    if (cached.length > 0) {
-      setMessages(cached);
-      // Фоновая проверка на новые сообщения (silent)
-      refreshMessages();
-      return;
-    }
-  }
-
-  setLoading(true);
-  try {
-    const currentMessages = useChatStore.getState().messages;
-    const beforeId = loadMore && currentMessages.length > 0 ? currentMessages[0].id : null;
-    const data = await getConversation(address, beforeId);
-    const rawMessages = data.messages || [];
-
-    const decryptedMessages = await Promise.all(
-      rawMessages.map(async (msg) => {
+      const sendContactMessage = async () => {
+        if (sending) return;
+        setSending(true);
         try {
-          return await processMessageDecryption(msg);
+          const result = await sendEncryptedMessage(
+            address,
+            messageText,
+            null,
+            isGroup,
+            isGroup ? address.replace('group:', '') : null
+          );
+          const newMsg = {
+            id: result.tx_id || Date.now(),
+            sender: myAddress,
+            content: messageText,
+            timestamp: Date.now() / 1000,
+            is_mine: true,
+            status: 'sent',
+          };
+          addMessage(newMsg);
+          updateConversationPreview(address, messageText.slice(0, 40));
+          navigation.setParams({ sendContact: undefined });
         } catch (e) {
-          return { ...msg, content: '🔒 Decrypt error', isDecrypted: false };
+          Alert.alert('Error', 'Failed to send contact');
+        } finally {
+          setSending(false);
         }
-      })
-    );
+      };
 
-    if (loadMore) {
-      if (decryptedMessages.length === 0) {
-        setHasMore(false);
+      setTimeout(sendContactMessage, 300);
+    }
+  }, [route.params?.sendContact]);
+
+  const loadMessages = async (loadMore = false) => {
+    if (loading) return;
+
+    if (!loadMore) {
+      const cached = getCachedMessages(address);
+      if (cached.length > 0) {
+        setMessages(cached);
+        refreshMessages();
+        return;
+      }
+    }
+
+    setLoading(true);
+    try {
+      const currentMessages = useChatStore.getState().messages;
+      const beforeId = loadMore && currentMessages.length > 0 ? currentMessages[0].id : null;
+      const data = await getConversation(address, beforeId);
+      const rawMessages = data.messages || [];
+
+      const decryptedMessages = await Promise.all(
+        rawMessages.map(async (msg) => {
+          try {
+            return await processMessageDecryption(msg);
+          } catch (e) {
+            return { ...msg, content: '🔒 Decrypt error', isDecrypted: false };
+          }
+        })
+      );
+
+      if (loadMore) {
+        if (decryptedMessages.length === 0) {
+          setHasMore(false);
+        } else {
+          setMessages((prev) => {
+            const existingIds = new Set(prev.map(m => m.id));
+            const newOnes = decryptedMessages.filter(m => !existingIds.has(m.id));
+            return [...newOnes, ...prev];
+          });
+        }
       } else {
-        setMessages((prev) => {
-          const existingIds = new Set(prev.map(m => m.id));
-          const newOnes = decryptedMessages.filter(m => !existingIds.has(m.id));
-          return [...newOnes, ...prev];
-        });
+        setMessages(decryptedMessages);
+        setHasMore(decryptedMessages.length >= 20);
+        decryptedMessages.forEach(msg => addMessageToCache(address, msg));
       }
-    } else {
-      setMessages(decryptedMessages);
-      setHasMore(decryptedMessages.length >= 20);
-      decryptedMessages.forEach(msg => addMessageToCache(address, msg));
+    } catch (e) {
+      Alert.alert('Error', 'Failed to load messages');
+    } finally {
+      setLoading(false);
     }
-  } catch (e) {
-    Alert.alert('Error', 'Failed to load messages');
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
-   // Фоновое обновление (без лоадера)
-   const refreshMessages = async () => {
-  try {
-    const data = await getConversation(address);
-    const rawMessages = data.messages || [];
+  const refreshMessages = async () => {
+    try {
+      const data = await getConversation(address);
+      const rawMessages = data.messages || [];
 
-    const decryptedMessages = await Promise.all(
-      rawMessages.map(async (msg) => {
-        try {
-          return await processMessageDecryption(msg);
-        } catch (e) {
-          return { ...msg, content: '🔒 Decrypt error', isDecrypted: false };
-        }
-      })
-    );
+      const decryptedMessages = await Promise.all(
+        rawMessages.map(async (msg) => {
+          try {
+            return await processMessageDecryption(msg);
+          } catch (e) {
+            return { ...msg, content: '🔒 Decrypt error', isDecrypted: false };
+          }
+        })
+      );
 
-    // Обновляем только если есть новые сообщения
-    const currentIds = new Set(useChatStore.getState().messages.map(m => m.id));
-    const hasNew = decryptedMessages.some(m => !currentIds.has(m.id));
+      const currentIds = new Set(useChatStore.getState().messages.map(m => m.id));
+      const hasNew = decryptedMessages.some(m => !currentIds.has(m.id));
 
-    if (hasNew) {
-      setMessages(decryptedMessages);
-      decryptedMessages.forEach(msg => addMessageToCache(address, msg));
+      if (hasNew) {
+        setMessages(decryptedMessages);
+        decryptedMessages.forEach(msg => addMessageToCache(address, msg));
+      }
+    } catch (e) {
+      // silent fail
     }
-  } catch (e) {
-    // silent fail
-  }
-};
+  };
 
   // Прокрутка вниз при новых сообщениях
   useEffect(() => {
@@ -444,127 +434,111 @@ export default function ChatDetailScreen({ route, navigation }) {
   }, [messages.length]);
 
   const handleSend = async () => {
-  const content = input.trim();
-  if (!content && !attachment) {
-    Alert.alert('Error', 'Enter a message or attach a file');
-    return;
-  }
-  if (sending) return;
+    const content = input.trim();
+    if (!content && !attachment) {
+      Alert.alert('Error', 'Enter a message or attach a file');
+      return;
+    }
+    if (sending) return;
 
-  setSending(true);
-  const tempId = `temp_${Date.now()}`;
-  const tempMsg = {
-    id: tempId,
-    sender: myAddress,
-    content: content || '',
-    timestamp: Date.now() / 1000,
-    is_mine: true,
-    status: 'sending',
-  };
-  if (attachment) {
-    // Показываем временный файл с оригинальным типом и URI (позже обновим)
-    tempMsg.fileType = attachment.type;
-    tempMsg.fileUrl = attachment.uri;
-  }
-  addMessage(tempMsg);
-  setInput('');
-  setAttachment(null);
-
-  try {
-    // ===== СЖАТИЕ ФАЙЛА (если есть) =====
-    let fileToUpload = null;
+    setSending(true);
+    const tempId = `temp_${Date.now()}`;
+    const tempMsg = {
+      id: tempId,
+      sender: myAddress,
+      content: content || '',
+      timestamp: Date.now() / 1000,
+      is_mine: true,
+      status: 'sending',
+    };
     if (attachment) {
-      // Подготавливаем файл: сжимаем изображения и видео
-      fileToUpload = await prepareFileForUpload(attachment);
-      // fileToUpload содержит новые uri, type, name
+      tempMsg.fileType = attachment.type;
+      tempMsg.fileUrl = attachment.uri;
     }
+    addMessage(tempMsg);
+    setInput('');
+    setAttachment(null);
 
-    // Загружаем зашифрованный файл на сервер
-    let fileAttachment = null;
-    if (fileToUpload) {
-      fileAttachment = await uploadEncryptedFile(fileToUpload);
-      // fileAttachment теперь содержит url, key, iv, type (если добавили type в uploadEncryptedFile)
+    try {
+      let fileToUpload = null;
+      if (attachment) {
+        fileToUpload = await prepareFileForUpload(attachment);
+      }
+
+      let fileAttachment = null;
+      if (fileToUpload) {
+        fileAttachment = await uploadEncryptedFile(fileToUpload);
+      }
+
+      const result = await sendEncryptedMessage(
+        address,
+        content,
+        fileAttachment,
+        isGroup,
+        isGroup ? address.replace('group:', '') : null
+      );
+
+      updateMessage(tempId, {
+        id: result.tx_id || tempId,
+        status: 'sent',
+        fileUrl: fileAttachment?.url || fileToUpload?.uri || attachment?.uri,
+        fileKey: fileAttachment?.key,
+        fileIv: fileAttachment?.iv,
+        fileType: fileAttachment?.type || fileToUpload?.type || attachment?.type,
+      });
+
+      updateConversationPreview(address, content.slice(0, 40) || '📎 File');
+    } catch (e) {
+      console.error('Send error:', e);
+      removeMessage(tempId);
+      Alert.alert('Error', e.message || 'Failed to send');
+    } finally {
+      setSending(false);
     }
+  };
 
-    // Отправляем сообщение (текст + ссылка на файл)
-    const result = await sendEncryptedMessage(
-      address,
-      content,
-      fileAttachment,
-      isGroup,
-      isGroup ? address.replace('group:', '') : null
-    );
-
-    // Обновляем временное сообщение серверными данными
-    updateMessage(tempId, {
-      id: result.tx_id || tempId,
-      status: 'sent',
-      fileUrl: fileAttachment?.url || fileToUpload?.uri || attachment?.uri,
-      fileKey: fileAttachment?.key,
-      fileIv: fileAttachment?.iv,
-      fileType: fileAttachment?.type || fileToUpload?.type || attachment?.type,
-    });
-
-    updateConversationPreview(address, content.slice(0, 40) || '📎 File');
-  } catch (e) {
-    console.error('Send error:', e);
-    removeMessage(tempId);
-    Alert.alert('Error', e.message || 'Failed to send');
-  } finally {
-    setSending(false);
-  }
-};
-
-  // 🆕 ВСТАВЬТЕ СЮДА
   const handleDeleteMessage = (msg) => {
-  // 1. Проверка: нельзя удалять отправляемые
-  if (msg.status === 'sending') {
-    Alert.alert('Error', 'Cannot delete message while sending');
-    return;
-  }
+    if (msg.status === 'sending') {
+      Alert.alert('Error', 'Cannot delete message while sending');
+      return;
+    }
+    if (!msg.is_mine) {
+      Alert.alert('Failed', 'You can only delete your own messages');
+      return;
+    }
 
-  // 2. Проверка: можно удалять только свои сообщения
-  if (!msg.is_mine) {
-    Alert.alert('Failed', 'You can only delete your own messages');
-    return;
-  }
+    Alert.alert(
+      'Delete Message',
+      'Are you sure you want to delete this message?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const res = await fetch(`${API_BASE_URL}/delete_message`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message_id: msg.id }),
+              });
 
-  Alert.alert(
-    'Delete Message',
-    'Are you sure you want to delete this message?',
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            // ✅ Правильный вызов (POST /delete_message с телом)
-            const res = await fetch(`${API_BASE_URL}/delete_message`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ message_id: msg.id }),
-            });
+              if (!res.ok) {
+                const errorData = await res.json().catch(() => ({}));
+                throw new Error(errorData.error || 'Failed to delete');
+              }
 
-            if (!res.ok) {
-              const errorData = await res.json().catch(() => ({}));
-              throw new Error(errorData.error || 'Failed to delete');
+              setMessages(prev => prev.filter(m => m.id !== msg.id));
+              clearMessageCache(address);
+              await loadMessages();
+            } catch (e) {
+              Alert.alert('Error', e.message || 'Failed to delete message');
             }
-
-            // Удаляем из локального состояния
-            setMessages(prev => prev.filter(m => m.id !== msg.id));
-
-            // Очищаем кеш и перезагружаем (чтобы синхронизировать)
-            clearMessageCache(address);
-            await loadMessages(); // перезагрузит сообщения с сервера
-          } catch (e) {
-            Alert.alert('Error', e.message || 'Failed to delete message');
-          }
+          },
         },
-      },
-    ]
-  );
-};
+      ]
+    );
+  };
 
   const pickImage = async () => {
     try {
@@ -606,113 +580,112 @@ export default function ChatDetailScreen({ route, navigation }) {
   };
 
   const renderItem = ({ item, index }) => {
-  const isMine = item.is_mine;
-  const showSender = isGroup && !isMine && item.sender;
-  const senderName = showSender ? (item.sender_name || item.sender.slice(0, 10)) : null;
-  const isImage = item.fileType && item.fileType.startsWith('image/');
-  const isAudio = item.fileType && item.fileType.startsWith('audio/');
+    const isMine = item.is_mine;
+    const showSender = isGroup && !isMine && item.sender;
+    const senderName = showSender ? (item.sender_name || item.sender.slice(0, 10)) : null;
+    const isImage = item.fileType && item.fileType.startsWith('image/');
+    const isAudio = item.fileType && item.fileType.startsWith('audio/');
 
-  const showDateDivider = index === 0 ||
-    new Date(messages[index - 1]?.timestamp * 1000).toDateString() !==
-    new Date(item.timestamp * 1000).toDateString();
+    const showDateDivider = index === 0 ||
+      new Date(messages[index - 1]?.timestamp * 1000).toDateString() !==
+      new Date(item.timestamp * 1000).toDateString();
 
-  let statusIcon = null;
-  if (isMine) {
-    if (item.status === 'sending') {
-      statusIcon = <ActivityIndicator size="small" color="rgba(255,255,255,0.5)" style={{ marginLeft: 4 }} />;
-    } else if (item.status === 'sent') {
-      statusIcon = <Text style={styles.statusIcon}>✓</Text>;
-    } else if (item.status === 'delivered') {
-      statusIcon = <Text style={styles.statusIcon}>✓✓</Text>;
-    } else if (item.status === 'read') {
-      statusIcon = <Text style={[styles.statusIcon, styles.statusRead]}>✓✓</Text>;
+    let statusIcon = null;
+    if (isMine) {
+      if (item.status === 'sending') {
+        statusIcon = <ActivityIndicator size="small" color="rgba(255,255,255,0.5)" style={{ marginLeft: spacing.xs }} />;
+      } else if (item.status === 'sent') {
+        statusIcon = <Text style={localStyles.statusIcon}>✓</Text>;
+      } else if (item.status === 'delivered') {
+        statusIcon = <Text style={localStyles.statusIcon}>✓✓</Text>;
+      } else if (item.status === 'read') {
+        statusIcon = <Text style={[localStyles.statusIcon, localStyles.statusRead]}>✓✓</Text>;
+      }
     }
-  }
 
-  const timeStr = item.timestamp
-    ? new Date(item.timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : '';
+    const timeStr = item.timestamp
+      ? new Date(item.timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : '';
 
-  return (
-    <>
-      {showDateDivider && (
-        <View style={styles.dateDivider}>
-          <Text style={styles.dateText}>
-            {new Date(item.timestamp * 1000).toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'long',
-              year: new Date(item.timestamp * 1000).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
-            })}
-          </Text>
-        </View>
-      )}
-
-      {/* Оборачиваем сообщение в TouchableOpacity для long press */}
-      <TouchableOpacity
-        activeOpacity={0.7}
-        onLongPress={() => handleDeleteMessage(item)}   // ← добавляем
-        style={[
-          styles.messageRow,
-          isMine ? styles.myMessage : styles.otherMessage,
-          item.status === 'sending' && styles.sendingMessage,
-        ]}
-      >
-        {showSender && (
-          <Text style={styles.senderName}>{senderName}</Text>
-        )}
-
-        {item.fileUrl && isImage && (
-          <MessageImage msg={item} onPress={openLightbox} />
-        )}
-
-        {item.fileUrl && isAudio && (
-          <View style={styles.audioAttachment}>
-            <Ionicons name="musical-note" size={20} color={colors.accent} />
-            <Text style={styles.audioText}>Voice message</Text>
+    return (
+      <>
+        {showDateDivider && (
+          <View style={localStyles.dateDivider}>
+            <Text style={localStyles.dateText}>
+              {new Date(item.timestamp * 1000).toLocaleDateString(undefined, {
+                day: 'numeric',
+                month: 'long',
+                year: new Date(item.timestamp * 1000).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
+              })}
+            </Text>
           </View>
         )}
 
-        {item.fileUrl && !isImage && !isAudio && (
-          <TouchableOpacity
-            style={styles.fileAttachment}
-            onPress={() => Alert.alert('File', item.fileUrl.split('/').pop())}
-          >
-            <Ionicons name="document-outline" size={20} color="#aaa" />
-            <Text style={styles.fileName} numberOfLines={1}>
-              {item.fileUrl.split('/').pop() || 'File'}
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onLongPress={() => handleDeleteMessage(item)}
+          style={[
+            localStyles.messageRow,
+            isMine ? localStyles.myMessage : localStyles.otherMessage,
+            item.status === 'sending' && localStyles.sendingMessage,
+          ]}
+        >
+          {showSender && (
+            <Text style={localStyles.senderName}>{senderName}</Text>
+          )}
+
+          {item.fileUrl && isImage && (
+            <MessageImage msg={item} onPress={openLightbox} />
+          )}
+
+          {item.fileUrl && isAudio && (
+            <View style={localStyles.audioAttachment}>
+              <Ionicons name="musical-note" size={20} color={colors.accent} />
+              <Text style={localStyles.audioText}>Voice message</Text>
+            </View>
+          )}
+
+          {item.fileUrl && !isImage && !isAudio && (
+            <TouchableOpacity
+              style={localStyles.fileAttachment}
+              onPress={() => Alert.alert('File', item.fileUrl.split('/').pop())}
+            >
+              <Ionicons name="document-outline" size={20} color="#aaa" />
+              <Text style={localStyles.fileName} numberOfLines={1}>
+                {item.fileUrl.split('/').pop() || 'File'}
+              </Text>
+              <Ionicons name="download-outline" size={16} color={colors.accent} />
+            </TouchableOpacity>
+          )}
+
+          {!!item.content && (
+            <Text style={[
+              localStyles.messageText,
+              item.content.startsWith('🔒') && localStyles.errorText,
+            ]}>
+              {item.content}
             </Text>
-            <Ionicons name="download-outline" size={16} color={colors.accent} />
-          </TouchableOpacity>
-        )}
+          )}
 
-        {!!item.content && (
-          <Text style={[
-            styles.messageText,
-            item.content.startsWith('🔒') && styles.errorText,
-          ]}>
-            {item.content}
-          </Text>
-        )}
-
-        <View style={styles.metaRow}>
-          <Text style={styles.time}>{timeStr}</Text>
-          {statusIcon}
-        </View>
-      </TouchableOpacity>
-    </>
-  );
-};
+          <View style={localStyles.metaRow}>
+            <Text style={localStyles.time}>{timeStr}</Text>
+            {statusIcon}
+          </View>
+        </TouchableOpacity>
+      </>
+    );
+  };
 
   const bottomOffset = keyboardHeight > 0
     ? (Platform.OS === 'ios' ? keyboardHeight : 0)
     : 0;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[commonStyles.container, { padding: 0 }]}>
       {loading && messages.length === 0 ? (
-        <View style={styles.loadingContainer}>
+        <View style={commonStyles.centered}>
           <ActivityIndicator size="large" color={colors.accent} />
-          <Text style={styles.loading}>Loading messages...</Text>
+          <Text style={[commonStyles.text, { marginTop: spacing.md }]}>Loading messages...</Text>
         </View>
       ) : (
         <FlatList
@@ -721,8 +694,8 @@ export default function ChatDetailScreen({ route, navigation }) {
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
           contentContainerStyle={{
-            paddingVertical: 16,
-            paddingHorizontal: 12,
+            paddingVertical: spacing.lg,
+            paddingHorizontal: spacing.md,
             paddingBottom: bottomOffset + 80,
           }}
           onEndReached={() => { if (!loading && hasMore && messages.length) loadMessages(true); }}
@@ -730,10 +703,10 @@ export default function ChatDetailScreen({ route, navigation }) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
+            <View style={commonStyles.emptyContainer}>
               <Ionicons name="chatbubble-ellipses-outline" size={64} color="#444" />
-              <Text style={styles.emptyText}>No messages yet</Text>
-              <Text style={styles.emptySub}>Say hello!</Text>
+              <Text style={commonStyles.empty}>No messages yet</Text>
+              <Text style={commonStyles.emptySub}>Say hello!</Text>
             </View>
           }
         />
@@ -742,35 +715,35 @@ export default function ChatDetailScreen({ route, navigation }) {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-        style={[styles.inputWrapper, { bottom: bottomOffset }]}
+        style={[localStyles.inputWrapper, { bottom: bottomOffset }]}
       >
-        <BlurView intensity={20} tint="dark" style={styles.inputContainer}>
-          <TouchableOpacity onPress={pickImage} style={styles.attachButton}>
+        <BlurView intensity={20} tint="dark" style={localStyles.inputContainer}>
+          <TouchableOpacity onPress={pickImage} style={localStyles.attachButton}>
             <Ionicons name="image-outline" size={24} color={colors.textMuted} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={pickFile} style={styles.attachButton}>
+          <TouchableOpacity onPress={pickFile} style={localStyles.attachButton}>
             <Ionicons name="attach-outline" size={24} color={colors.textMuted} />
           </TouchableOpacity>
 
           {attachment && (
-            <View style={styles.attachmentPreview}>
-              <Text style={styles.attachmentName} numberOfLines={1}>{attachment.name}</Text>
+            <View style={localStyles.attachmentPreview}>
+              <Text style={localStyles.attachmentName} numberOfLines={1}>{attachment.name}</Text>
               <TouchableOpacity onPress={() => setAttachment(null)}>
                 <Ionicons name="close-circle" size={18} color={colors.danger} />
               </TouchableOpacity>
             </View>
           )}
 
-           <TouchableOpacity onPress={handleRecordPress} style={styles.attachButton}>
-              <Ionicons
-               name={isRecording ? 'stop-circle' : 'mic'}
-               size={24}
+          <TouchableOpacity onPress={handleRecordPress} style={localStyles.attachButton}>
+            <Ionicons
+              name={isRecording ? 'stop-circle' : 'mic'}
+              size={24}
               color={isRecording ? colors.danger : colors.textMuted}
-              />
-            </TouchableOpacity>
+            />
+          </TouchableOpacity>
 
           <TextInput
-            style={styles.input}
+            style={localStyles.input}
             value={input}
             onChangeText={setInput}
             placeholder="Type a message..."
@@ -784,8 +757,8 @@ export default function ChatDetailScreen({ route, navigation }) {
 
           <TouchableOpacity
             style={[
-              styles.sendButton,
-              (sending || (!input.trim() && !attachment)) && styles.sendDisabled
+              localStyles.sendButton,
+              (sending || (!input.trim() && !attachment)) && localStyles.sendDisabled
             ]}
             onPress={handleSend}
             disabled={sending || (!input.trim() && !attachment)}
@@ -805,9 +778,9 @@ export default function ChatDetailScreen({ route, navigation }) {
         animationType="fade"
         onRequestClose={() => setLightboxVisible(false)}
       >
-        <View style={styles.lightboxOverlay}>
+        <View style={localStyles.lightboxOverlay}>
           <TouchableOpacity
-            style={styles.lightboxClose}
+            style={localStyles.lightboxClose}
             onPress={() => setLightboxVisible(false)}
           >
             <Ionicons name="close" size={30} color="#fff" />
@@ -815,13 +788,13 @@ export default function ChatDetailScreen({ route, navigation }) {
           {lightboxUri && (
             <Image
               source={{ uri: lightboxUri }}
-              style={styles.lightboxImage}
+              style={localStyles.lightboxImage}
               resizeMode="contain"
             />
           )}
-          <TouchableOpacity style={styles.lightboxShareBtn} onPress={shareLightboxImage}>
+          <TouchableOpacity style={localStyles.lightboxShareBtn} onPress={shareLightboxImage}>
             <Ionicons name="share-outline" size={18} color="#fff" />
-            <Text style={styles.lightboxShareText}>Share</Text>
+            <Text style={localStyles.lightboxShareText}>Share</Text>
           </TouchableOpacity>
         </View>
       </Modal>
@@ -829,48 +802,41 @@ export default function ChatDetailScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgPrimary,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loading: {
-    color: colors.textMain,
-    marginTop: 10,
-  },
+// ===================== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====================
+const localStyles = StyleSheet.create({
+  // Хедер
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 8,
+    marginRight: spacing.sm,
   },
   headerBtn: {
     padding: 6,
-    marginLeft: 4,
+    marginLeft: spacing.xs,
   },
+
+  // Дата-разделитель
   dateDivider: {
     alignItems: 'center',
-    marginVertical: 12,
+    marginVertical: spacing.md,
   },
   dateText: {
     color: colors.textMuted,
-    fontSize: 12,
+    fontSize: typography.fontSize.sm,
     backgroundColor: 'rgba(255,255,255,0.05)',
-    paddingHorizontal: 14,
-    paddingVertical: 5,
-    borderRadius: 12,
-    fontWeight: '500',
-    letterSpacing: 0.3,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xs,
+    borderRadius: spacing.borderRadiusSmall,
+    fontWeight: typography.fontWeight.medium,
+    letterSpacing: typography.letterSpacing.wide,
     overflow: 'hidden',
   },
+
+  // Сообщения
   messageRow: {
-    marginVertical: 3,
+    marginVertical: spacing.xs,
     maxWidth: '78%',
-    padding: 12,
+    padding: spacing.md,
     borderRadius: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
@@ -897,16 +863,16 @@ const styles = StyleSheet.create({
   },
   senderName: {
     color: colors.accent,
-    fontSize: 12,
-    marginBottom: 5,
-    fontWeight: '700',
-    letterSpacing: 0.2,
+    fontSize: typography.fontSize.sm,
+    marginBottom: spacing.xs,
+    fontWeight: typography.fontWeight.bold,
+    letterSpacing: typography.letterSpacing.wide,
   },
   messageText: {
     color: colors.textMain,
-    fontSize: 15,
+    fontSize: typography.fontSize.base,
     lineHeight: 21,
-    letterSpacing: 0.1,
+    letterSpacing: typography.letterSpacing.normal,
   },
   errorText: {
     color: '#ff6b6b',
@@ -916,76 +882,80 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    marginTop: 5,
-    gap: 5,
+    marginTop: spacing.xs,
+    gap: spacing.xs,
   },
   time: {
     color: 'rgba(255,255,255,0.45)',
-    fontSize: 10,
-    fontWeight: '400',
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.normal,
   },
   statusIcon: {
     color: 'rgba(255,255,255,0.45)',
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.bold,
     letterSpacing: -1,
-    marginLeft: 2,
+    marginLeft: spacing.xs,
   },
   statusRead: {
     color: '#74b9ff',
   },
+
+  // Файлы и вложения
   fileAttachment: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.1)',
-    padding: 10,
-    borderRadius: 12,
-    marginBottom: 6,
-    gap: 8,
+    padding: spacing.md,
+    borderRadius: spacing.borderRadiusSmall,
+    marginBottom: spacing.xs,
+    gap: spacing.sm,
   },
   fileName: {
     color: colors.textMain,
-    fontSize: 13,
+    fontSize: typography.fontSize.sm,
     flex: 1,
   },
   audioAttachment: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.1)',
-    padding: 10,
-    borderRadius: 12,
-    marginBottom: 6,
-    gap: 8,
+    padding: spacing.md,
+    borderRadius: spacing.borderRadiusSmall,
+    marginBottom: spacing.xs,
+    gap: spacing.sm,
   },
   audioText: {
     color: colors.textMain,
-    fontSize: 13,
+    fontSize: typography.fontSize.sm,
   },
   messageImage: {
     width: 220,
     height: 220,
-    borderRadius: 14,
-    marginBottom: 6,
+    borderRadius: spacing.borderRadiusSmall,
+    marginBottom: spacing.xs,
   },
   imagePlaceholder: {
     width: 220,
     height: 140,
-    borderRadius: 14,
-    marginBottom: 6,
+    borderRadius: spacing.borderRadiusSmall,
+    marginBottom: spacing.xs,
     backgroundColor: 'rgba(255,255,255,0.05)',
     alignItems: 'center',
     justifyContent: 'center',
   },
+
+  // Input область
   inputWrapper: {
     position: 'absolute',
     left: 0,
     right: 0,
-    paddingHorizontal: 10,
-    paddingBottom: 10,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md,
   },
   inputContainer: {
     flexDirection: 'row',
-    padding: 8,
+    padding: spacing.sm,
     alignItems: 'center',
     backgroundColor: 'rgba(30,30,45,0.95)',
     borderWidth: 1,
@@ -999,39 +969,39 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   attachButton: {
-    padding: 8,
+    padding: spacing.sm,
   },
   attachmentPreview: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginRight: 6,
+    borderRadius: spacing.borderRadiusSmall,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    marginRight: spacing.xs,
     maxWidth: 120,
   },
   attachmentName: {
     color: colors.textMain,
-    fontSize: 12,
+    fontSize: typography.fontSize.sm,
     flexShrink: 1,
-    marginRight: 4,
+    marginRight: spacing.xs,
   },
   input: {
     flex: 1,
     backgroundColor: 'transparent',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     color: colors.textMain,
     maxHeight: 100,
     minHeight: 40,
-    fontSize: 15,
+    fontSize: typography.fontSize.base,
   },
   sendButton: {
-    marginLeft: 6,
+    marginLeft: spacing.xs,
     backgroundColor: colors.accent,
     borderRadius: 22,
-    padding: 10,
+    padding: spacing.md,
     minWidth: 44,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1039,22 +1009,8 @@ const styles = StyleSheet.create({
   sendDisabled: {
     opacity: 0.4,
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 100,
-  },
-  emptyText: {
-    color: colors.textMuted,
-    fontSize: 18,
-    marginTop: 16,
-  },
-  emptySub: {
-    color: '#555',
-    fontSize: 14,
-    marginTop: 8,
-  },
+
+  // Лайтбокс
   lightboxOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.94)',
@@ -1064,9 +1020,9 @@ const styles = StyleSheet.create({
   lightboxClose: {
     position: 'absolute',
     top: 50,
-    right: 20,
+    right: spacing.xl,
     zIndex: 1,
-    padding: 10,
+    padding: spacing.md,
   },
   lightboxImage: {
     width: '100%',
@@ -1077,15 +1033,15 @@ const styles = StyleSheet.create({
     bottom: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: spacing.sm,
     backgroundColor: colors.accent,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 50,
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.lg,
+    borderRadius: spacing.borderRadiusFull,
   },
   lightboxShareText: {
     color: '#fff',
-    fontWeight: '600',
-    fontSize: 15,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.base,
   },
 });

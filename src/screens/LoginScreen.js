@@ -6,11 +6,10 @@ import {
   TextInput,
   StyleSheet,
   Alert,
-  ActivityIndicator,
   Switch,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { colors, glassStyle } from '../theme';
+import { colors, spacing, typography, glassStyle, commonStyles } from '../styles';
 import { OvalButton } from '../components/OvalButton';
 import DarkCrypto from '../shared/rn_crypto-client';
 import useUserStore from '../store/userStore';
@@ -40,32 +39,22 @@ export default function LoginScreen({ navigation }) {
       const trimmedMnemonic = mnemonic.trim();
       console.log('[Login] step 1: deriveKeyPair start');
       const keys = await DarkCrypto.deriveKeyPair(trimmedMnemonic);
-      console.log('[Login] step 1: deriveKeyPair OK', {
-        addressLen: keys.address?.length,
-        signPrivateKeyType: keys.signPrivateKey?.constructor?.name,
-        signPrivateKeyLen: keys.signPrivateKey?.length,
-        compressedPubKeyType: keys.compressedPubKey?.constructor?.name,
-        compressedPubKeyLen: keys.compressedPubKey?.length,
-      });
+      console.log('[Login] step 1: deriveKeyPair OK');
       const { address, compressedPubKey, signPrivateKey } = keys;
 
-      // Получаем nonce с сервера
       console.log('[Login] step 2: fetching nonce');
       const nonceRes = await fetch(`${API_BASE_URL}/nonce`);
       if (!nonceRes.ok) throw new Error('Could not get nonce from server');
       const nonceData = await nonceRes.json();
       const nonce = nonceData.nonce;
-      console.log('[Login] step 2: nonce OK', { nonceType: typeof nonce, nonceValue: nonce });
+      console.log('[Login] step 2: nonce OK');
 
       console.log('[Login] step 3: signData start');
       const signatureArray = await DarkCrypto.signData(signPrivateKey, nonce);
-      console.log('[Login] step 3: signData OK', {
-        sigType: signatureArray?.constructor?.name,
-        sigLen: signatureArray?.length,
-      });
+      console.log('[Login] step 3: signData OK');
       const signatureHex = Array.from(new Uint8Array(signatureArray))
         .map(b => b.toString(16).padStart(2, '0')).join('');
-      console.log('[Login] step 4: signatureHex OK', signatureHex?.slice(0, 16) + '...');
+      console.log('[Login] step 4: signatureHex OK');
       const pubkeyB64 = DarkCrypto._toBase64(compressedPubKey);
       console.log('[Login] step 5: pubkeyB64 OK');
 
@@ -77,12 +66,10 @@ export default function LoginScreen({ navigation }) {
       const loginData = await loginRes.json();
 
       if (loginRes.ok) {
-        // ✅ Сохраняем nonce из ответа /login (сервер должен его вернуть)
         const serverNonce = loginData.nonce;
         if (serverNonce) {
           await storage.setItem('nonce', serverNonce);
         } else {
-          // fallback: используем тот, что получили от /nonce
           await storage.setItem('nonce', nonce);
         }
 
@@ -115,11 +102,11 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <BlurView intensity={20} tint="dark" style={[styles.card, glassStyle]}>
-        <Text style={styles.title}>Login</Text>
+    <View style={localStyles.container}>
+      <BlurView intensity={20} tint="dark" style={[localStyles.card, glassStyle]}>
+        <Text style={localStyles.title}>Login</Text>
         <TextInput
-          style={[styles.input, styles.mnemonicInput]}
+          style={[commonStyles.input, localStyles.mnemonicInput]}
           placeholder="Enter your 24-word mnemonic"
           placeholderTextColor={colors.textMuted}
           multiline
@@ -129,80 +116,70 @@ export default function LoginScreen({ navigation }) {
           autoCapitalize="none"
         />
         <TextInput
-          style={styles.input}
+          style={commonStyles.input}
           placeholder="Encryption password (required if remembering)"
           placeholderTextColor={colors.textMuted}
           secureTextEntry
           value={password}
           onChangeText={setPassword}
         />
-        <View style={styles.switchRow}>
+        <View style={localStyles.switchRow}>
           <Switch
             value={remember}
             onValueChange={setRemember}
             trackColor={{ false: '#2a2a2a', true: colors.accent }}
             thumbColor={remember ? '#fff' : '#f4f3f4'}
           />
-          <Text style={styles.switchLabel}>Remember me (encrypt wallet locally)</Text>
+          <Text style={localStyles.switchLabel}>Remember me (encrypt wallet locally)</Text>
         </View>
         <OvalButton
           title="Login"
           primary
           loading={loading}
           onPress={handleLogin}
-          style={styles.fullWidth}
+          style={localStyles.fullWidth}
         />
       </BlurView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+const localStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 480,
-    padding: 24,
+    padding: spacing.xxl,
     ...glassStyle,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: typography.fontSize.huge,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textMain,
-    marginBottom: 30,
+    marginBottom: spacing.xxxl,
     textAlign: 'center',
-  },
-  input: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    borderRadius: 50,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    color: colors.textMain,
-    fontSize: 16,
-    marginBottom: 16,
   },
   mnemonicInput: {
     minHeight: 80,
     textAlignVertical: 'top',
-    borderRadius: 16,
+    borderRadius: spacing.borderRadiusSmall,
   },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
-    gap: 12,
+    marginBottom: spacing.xl,
+    gap: spacing.md,
   },
   switchLabel: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: typography.fontSize.md,
     flexShrink: 1,
   },
   fullWidth: {

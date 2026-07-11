@@ -1,8 +1,16 @@
 // src/screens/CallScreen.js
-import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  SafeAreaView,
+} from 'react-native';
 import { RTCView } from 'expo-webrtc';
 import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing, typography, commonStyles } from '../styles';
+import { GlassCard } from '../components/GlassCard';
 
 export default function CallScreen({ route, navigation }) {
   const { mode, partnerName, callManager } = route.params;
@@ -14,7 +22,7 @@ export default function CallScreen({ route, navigation }) {
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [speakerEnabled, setSpeakerEnabled] = useState(false);
 
-  // Связываем CallManager с этим экраном
+  // Регистрируем колбэки для CallManager
   useEffect(() => {
     callManager.callScreenRef = {
       setRemoteStream: (stream) => setRemoteStream(stream),
@@ -28,11 +36,7 @@ export default function CallScreen({ route, navigation }) {
       getPartnerName: () => partnerName,
     };
 
-    // Передаём локальный поток в экран
     setLocalStream(callManager.localStream);
-
-    // Если режим incoming – нужно ответить на звонок по нажатию кнопки "Принять"
-    // Если outgoing – звонок уже начат
 
     return () => {
       callManager.callScreenRef = null;
@@ -52,15 +56,24 @@ export default function CallScreen({ route, navigation }) {
     }
   };
 
+  // Рендер кнопок в зависимости от режима
   const renderControls = () => {
     if (mode === 'incoming') {
       return (
         <View style={styles.controls}>
-          <TouchableOpacity style={[styles.button, styles.rejectBtn]} onPress={() => callManager.rejectCall(callManager.currentCallId, callManager.currentPartner)}>
-            <Ionicons name="call" size={32} color="red" />
+          <TouchableOpacity
+            style={[styles.button, styles.rejectBtn]}
+            onPress={() =>
+              callManager.rejectCall(callManager.currentCallId, callManager.currentPartner)
+            }
+          >
+            <Ionicons name="call" size={32} color={colors.danger} />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.button, styles.acceptBtn]} onPress={handleAccept}>
-            <Ionicons name="call" size={32} color="green" />
+          <TouchableOpacity
+            style={[styles.button, styles.acceptBtn]}
+            onPress={handleAccept}
+          >
+            <Ionicons name="call" size={32} color={colors.success} />
           </TouchableOpacity>
         </View>
       );
@@ -69,68 +82,108 @@ export default function CallScreen({ route, navigation }) {
     return (
       <View style={styles.controls}>
         <TouchableOpacity style={styles.button} onPress={() => callManager.toggleMute()}>
-          <Ionicons name={muted ? 'mic-off' : 'mic'} size={32} color="white" />
+          <Ionicons name={muted ? 'mic-off' : 'mic'} size={32} color={colors.white} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.button} onPress={() => callManager.toggleVideo()}>
-          <Ionicons name={videoEnabled ? 'videocam' : 'videocam-off'} size={32} color="white" />
+          <Ionicons
+            name={videoEnabled ? 'videocam' : 'videocam-off'}
+            size={32}
+            color={colors.white}
+          />
         </TouchableOpacity>
         <TouchableOpacity style={styles.button} onPress={() => callManager.toggleSpeaker()}>
-          <Ionicons name={speakerEnabled ? 'volume-high' : 'volume-low'} size={32} color="white" />
+          <Ionicons
+            name={speakerEnabled ? 'volume-high' : 'volume-low'}
+            size={32}
+            color={colors.white}
+          />
         </TouchableOpacity>
         <TouchableOpacity style={[styles.button, styles.endBtn]} onPress={() => callManager.endCall()}>
-          <Ionicons name="call" size={32} color="red" />
+          <Ionicons name="call" size={32} color={colors.white} />
         </TouchableOpacity>
       </View>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       {/* Видео удалённого участника */}
-      <RTCView streamURL={remoteStream?.toURL()} style={styles.remoteVideo} objectFit="cover" />
-      {/* Локальное видео (маленькое) */}
-      <RTCView streamURL={localStream?.toURL()} style={styles.localVideo} mirror={true} objectFit="cover" />
+      <RTCView
+        streamURL={remoteStream?.toURL()}
+        style={styles.remoteVideo}
+        objectFit="cover"
+      />
 
-      <View style={styles.info}>
+      {/* Видео себя (маленькое окно) */}
+      <RTCView
+        streamURL={localStream?.toURL()}
+        style={styles.localVideo}
+        mirror
+        objectFit="cover"
+      />
+
+      {/* Информационная панель (стеклянная карточка) */}
+      <GlassCard style={styles.infoCard}>
         <Text style={styles.name}>{partnerName}</Text>
-        <Text style={styles.status}>{status === 'connected' ? `Connected ${duration}` : 'Connecting...'}</Text>
-      </View>
+        <Text style={styles.statusText}>
+          {status === 'connected' ? `Connected ${duration}` : 'Connecting...'}
+        </Text>
+      </GlassCard>
 
+      {/* Кнопки управления */}
       {renderControls()}
-    </View>
+    </SafeAreaView>
   );
 }
 
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные для этого экрана) =====
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000' },
-  remoteVideo: { flex: 1 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.black,
+  },
+  remoteVideo: {
+    flex: 1,
+  },
   localVideo: {
     position: 'absolute',
-    top: 40,
-    right: 20,
+    top: spacing.xxxl,
+    right: spacing.xl,
     width: 120,
     height: 160,
-    borderRadius: 12,
+    borderRadius: spacing.borderRadiusSmall,
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: colors.white,
   },
-  info: {
+  infoCard: {
     position: 'absolute',
-    top: 60,
-    left: 0,
-    right: 0,
+    top: spacing.huge,
+    left: spacing.xl,
+    right: spacing.xl,
     alignItems: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    backgroundColor: 'rgba(0,0,0,0.6)', // поверх стекла, чтобы текст был читаем
+    borderColor: 'rgba(255,255,255,0.15)',
   },
-  name: { color: '#fff', fontSize: 24, fontWeight: 'bold' },
-  status: { color: '#ddd', fontSize: 16, marginTop: 4 },
+  name: {
+    color: colors.white,
+    fontSize: typography.fontSize.xxxl,
+    fontWeight: typography.fontWeight.bold,
+  },
+  statusText: {
+    color: '#ddd',
+    fontSize: typography.fontSize.lg,
+    marginTop: spacing.xs,
+  },
   controls: {
     position: 'absolute',
-    bottom: 40,
+    bottom: spacing.xxxl,
     left: 0,
     right: 0,
     flexDirection: 'row',
     justifyContent: 'space-around',
-    paddingHorizontal: 30,
+    paddingHorizontal: spacing.xxxl,
   },
   button: {
     width: 60,
@@ -140,7 +193,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  acceptBtn: { backgroundColor: '#4CAF50' },
-  rejectBtn: { backgroundColor: '#F44336' },
-  endBtn: { backgroundColor: '#F44336' },
+  acceptBtn: {
+    backgroundColor: colors.success,
+  },
+  rejectBtn: {
+    backgroundColor: colors.danger,
+  },
+  endBtn: {
+    backgroundColor: colors.danger,
+  },
 });

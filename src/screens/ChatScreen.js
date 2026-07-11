@@ -1,5 +1,5 @@
 // src/screens/ChatScreen.js
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { colors, glassStyle } from '../theme';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
+import { commonStyles, colors, spacing, typography, glassStyle } from '../styles';
 import useChatStore from '../store/chatStore';
 import useUserStore from '../store/userStore';
 import { getContacts } from '../api';
@@ -23,7 +23,6 @@ import QRScannerModal from '../components/QRScannerModal';
 import { isValidAddress } from '../utils/QRManager';
 import { clearMessageCache } from '../shared/rn_core';
 import { API_BASE_URL } from '../config/constants';
-import { useRoute } from '@react-navigation/native';
 
 export default function ChatScreen() {
   const { conversations, loadConversations, loading } = useChatStore();
@@ -47,18 +46,18 @@ export default function ChatScreen() {
   const shareContactHandled = useRef(false);
 
   useEffect(() => {
-  if (route.params?.shareContact && !shareContactHandled.current) {
-    shareContactHandled.current = true;
-    const { address, name } = route.params.shareContact;
-    navigation.navigate('ChatDetail', {
-      address,
-      name: name || address.slice(0, 10),
-      isGroup: false,
-      sendContact: true,
-    });
-    navigation.setParams({ shareContact: undefined });
-  }
-}, [route.params]);
+    if (route.params?.shareContact && !shareContactHandled.current) {
+      shareContactHandled.current = true;
+      const { address, name } = route.params.shareContact;
+      navigation.navigate('ChatDetail', {
+        address,
+        name: name || address.slice(0, 10),
+        isGroup: false,
+        sendContact: true,
+      });
+      navigation.setParams({ shareContact: undefined });
+    }
+  }, [route.params]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -110,7 +109,6 @@ export default function ChatScreen() {
     startChatWith(scannedAddress, null);
   };
 
-  // ✅ Исправленная функция удаления диалога
   const handleDeleteConversation = (item) => {
     Alert.alert(
       'Delete Conversation',
@@ -128,9 +126,7 @@ export default function ChatScreen() {
                 body: JSON.stringify({ chat_with: item.address }),
               });
               if (!res.ok) throw new Error('Failed to delete');
-              // Обновляем список чатов
               await loadConversations();
-              // Очищаем кеш сообщений
               clearMessageCache(item.address);
             } catch (e) {
               Alert.alert('Error', e.message || 'Failed to delete');
@@ -165,13 +161,16 @@ export default function ChatScreen() {
 
     return (
       <TouchableOpacity
-        style={[styles.item, hasUnread && styles.itemUnread]}
+        style={[
+          styles.item,
+          hasUnread && styles.itemUnread,
+        ]}
         onPress={() => openChat(item)}
         onLongPress={() => handleDeleteConversation(item)}
         activeOpacity={0.7}
       >
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials}</Text>
+        <View style={[commonStyles.avatar, styles.avatarLarge]}>
+          <Text style={[commonStyles.avatarText, styles.avatarTextLarge]}>{initials}</Text>
           {isGroup && (
             <View style={styles.groupBadge}>
               <Text style={styles.groupBadgeText}>G</Text>
@@ -213,8 +212,8 @@ export default function ChatScreen() {
       onPress={() => startChatWith(item.address, item.name)}
       activeOpacity={0.7}
     >
-      <View style={styles.contactAvatar}>
-        <Text style={styles.avatarText}>
+      <View style={[commonStyles.avatar, styles.contactAvatar]}>
+        <Text style={commonStyles.avatarText}>
           {(item.name || item.address).slice(0, 2).toUpperCase()}
         </Text>
       </View>
@@ -228,18 +227,18 @@ export default function ChatScreen() {
 
   if (loading && !refreshing) {
     return (
-      <View style={styles.loader}>
+      <View style={commonStyles.centered}>
         <ActivityIndicator size="large" color={colors.accent} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Chats</Text>
+    <View style={commonStyles.container}>
+      <View style={commonStyles.header}>
+        <Text style={commonStyles.headerTitle}>Chats</Text>
         <TouchableOpacity style={styles.newChatBtn} onPress={openNewChatModal}>
-          <Ionicons name="add" size={26} color="#fff" />
+          <Ionicons name="add" size={26} color={colors.white} />
         </TouchableOpacity>
       </View>
 
@@ -251,13 +250,13 @@ export default function ChatScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
         }
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="chatbubbles-outline" size={64} color="#444" />
-            <Text style={styles.empty}>No conversations</Text>
-            <Text style={styles.emptySub}>Tap + to start a new chat</Text>
+          <View style={commonStyles.emptyContainer}>
+            <Ionicons name="chatbubbles-outline" size={64} color="#444" style={commonStyles.emptyIcon} />
+            <Text style={commonStyles.empty}>No conversations</Text>
+            <Text style={commonStyles.emptySub}>Tap + to start a new chat</Text>
           </View>
         }
-        contentContainerStyle={uniqueConversations.length === 0 ? styles.emptyContent : styles.listContent}
+        contentContainerStyle={uniqueConversations.length === 0 ? commonStyles.centered : styles.listContent}
         showsVerticalScrollIndicator={false}
       />
 
@@ -267,23 +266,23 @@ export default function ChatScreen() {
         transparent
         onRequestClose={() => setNewChatVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View style={commonStyles.modalOverlay}>
           <BlurView intensity={30} tint="dark" style={[styles.modalCard, glassStyle]}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Start New Chat</Text>
+            <View style={commonStyles.modalHeader}>
+              <Text style={commonStyles.modalTitle}>Start New Chat</Text>
               <TouchableOpacity onPress={() => setNewChatVisible(false)} hitSlop={8}>
                 <Ionicons name="close" size={26} color={colors.textMain} />
               </TouchableOpacity>
             </View>
 
             <TouchableOpacity style={styles.scanBtn} onPress={() => setScannerVisible(true)}>
-              <Ionicons name="qr-code-outline" size={20} color="#fff" />
+              <Ionicons name="qr-code-outline" size={20} color={colors.white} />
               <Text style={styles.scanBtnText}>Scan QR Code</Text>
             </TouchableOpacity>
 
-            <Text style={styles.sectionLabel}>Select from contacts</Text>
+            <Text style={commonStyles.label}>Select from contacts</Text>
             {contactsLoading ? (
-              <ActivityIndicator color={colors.accent} style={{ marginVertical: 12 }} />
+              <ActivityIndicator color={colors.accent} style={{ marginVertical: spacing.md }} />
             ) : (
               <FlatList
                 data={contacts}
@@ -291,16 +290,16 @@ export default function ChatScreen() {
                 renderItem={renderContactOption}
                 style={styles.contactsList}
                 ListEmptyComponent={
-                  <View style={styles.emptyContacts}>
+                  <View style={commonStyles.emptyContainer}>
                     <Ionicons name="people-outline" size={32} color="#555" />
-                    <Text style={styles.emptySub}>No contacts yet</Text>
+                    <Text style={commonStyles.emptySub}>No contacts yet</Text>
                   </View>
                 }
                 showsVerticalScrollIndicator={false}
               />
             )}
 
-            <Text style={styles.sectionLabel}>Or enter address</Text>
+            <Text style={commonStyles.label}>Or enter address</Text>
             <View style={styles.manualRow}>
               <TextInput
                 style={styles.manualInput}
@@ -313,7 +312,10 @@ export default function ChatScreen() {
                 autoCorrect={false}
               />
               <TouchableOpacity
-                style={[styles.startBtn, !manualAddress.trim() && styles.startBtnDisabled]}
+                style={[
+                  styles.startBtn,
+                  !manualAddress.trim() && styles.startBtnDisabled,
+                ]}
                 onPress={() => startChatWith(manualAddress.trim(), null)}
                 disabled={!manualAddress.trim()}
               >
@@ -334,33 +336,8 @@ export default function ChatScreen() {
   );
 }
 
-
-
-
+// Локальные стили – только уникальные для этого экрана
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgPrimary,
-  },
-  loader: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.bgPrimary,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  headerTitle: {
-    color: colors.textMain,
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
   newChatBtn: {
     width: 40,
     height: 40,
@@ -375,42 +352,36 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   listContent: {
-    paddingBottom: 20,
+    paddingBottom: spacing.xl,
   },
   item: {
     flexDirection: 'row',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
     borderBottomWidth: 1,
     borderBottomColor: colors.glassBorder,
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.02)',
   },
   itemUnread: {
-    backgroundColor: 'rgba(108, 92, 231, 0.08)',
+    backgroundColor: colors.accentBg,
   },
-  avatar: {
+  avatarLarge: {
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: colors.accent,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-    position: 'relative',
+    marginRight: spacing.lg,
   },
-  avatarText: {
-    color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 18,
+  avatarTextLarge: {
+    fontSize: typography.fontSize.xl,
   },
   groupBadge: {
     position: 'absolute',
     bottom: -2,
     right: -2,
     backgroundColor: '#2a2a2a',
-    borderRadius: 10,
-    paddingHorizontal: 5,
+    borderRadius: spacing.borderRadiusMini,
+    paddingHorizontal: spacing.xs,
     paddingVertical: 1,
     borderWidth: 2,
     borderColor: colors.bgPrimary,
@@ -418,9 +389,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   groupBadgeText: {
-    color: '#fff',
-    fontSize: 9,
-    fontWeight: 'bold',
+    color: colors.white,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
   },
   onlineIndicator: {
     position: 'absolute',
@@ -441,110 +412,73 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: spacing.xs,
   },
   name: {
     color: colors.textMain,
-    fontSize: 16,
-    fontWeight: '500',
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.medium,
     flex: 1,
-    marginRight: 8,
+    marginRight: spacing.sm,
   },
   nameUnread: {
-    fontWeight: '700',
-    color: '#fff',
+    fontWeight: typography.fontWeight.bold,
+    color: colors.white,
   },
   time: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: typography.fontSize.xs,
   },
   timeUnread: {
     color: colors.accent,
-    fontWeight: '600',
+    fontWeight: typography.fontWeight.semibold,
   },
   preview: {
     color: colors.textMuted,
-    fontSize: 13,
+    fontSize: typography.fontSize.sm,
   },
   previewUnread: {
     color: 'rgba(255,255,255,0.7)',
-    fontWeight: '500',
+    fontWeight: typography.fontWeight.medium,
   },
   rightContainer: {
     alignItems: 'flex-end',
-    marginLeft: 8,
+    marginLeft: spacing.sm,
     minWidth: 24,
   },
   unreadBadge: {
     backgroundColor: colors.accent,
     borderRadius: 12,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
     minWidth: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   unreadText: {
-    color: '#fff',
-    fontSize: 11,
-    fontWeight: 'bold',
+    color: colors.white,
+    fontSize: typography.fontSize.xs,
+    fontWeight: typography.fontWeight.bold,
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 60,
-  },
-  empty: {
-    color: colors.textMuted,
-    fontSize: 18,
-    marginTop: 16,
-  },
-  emptySub: {
-    color: '#666',
-    fontSize: 14,
-    marginTop: 8,
-  },
-  emptyContent: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-
-  // ===== Модалка "Новый чат" =====
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'flex-end',
-  },
+  // Модальные стили (уникальные)
   modalCard: {
     maxHeight: '85%',
-    padding: 20,
-    paddingBottom: 30,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    padding: spacing.xl,
+    paddingBottom: spacing.xxxl,
+    borderTopLeftRadius: spacing.borderRadius,
+    borderTopRightRadius: spacing.borderRadius,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
-  modalTitle: {
-    color: colors.textMain,
-    fontSize: 20,
-    fontWeight: '700',
   },
   scanBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: spacing.sm,
     backgroundColor: colors.accent,
-    borderRadius: 50,
-    paddingVertical: 14,
-    marginBottom: 20,
+    borderRadius: spacing.borderRadiusFull,
+    paddingVertical: spacing.lg,
+    marginBottom: spacing.xl,
     shadowColor: colors.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -552,28 +486,19 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   scanBtnText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  sectionLabel: {
-    color: colors.textMuted,
-    fontSize: 13,
-    marginBottom: 10,
-    marginTop: 8,
-    fontWeight: '500',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    color: colors.white,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.base,
   },
   contactsList: {
     maxHeight: 200,
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   contactOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 4,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xs,
     borderBottomWidth: 1,
     borderBottomColor: colors.glassBorder,
   },
@@ -581,37 +506,30 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  emptyContacts: {
-    alignItems: 'center',
-    paddingVertical: 20,
+    marginRight: spacing.md,
   },
   manualRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: spacing.sm,
     alignItems: 'center',
   },
   manualInput: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.3)',
+    backgroundColor: colors.bgDark,
     borderWidth: 1,
     borderColor: colors.glassBorder,
-    borderRadius: 50,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    borderRadius: spacing.borderRadiusFull,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     color: colors.textMain,
     fontFamily: 'monospace',
-    fontSize: 13,
+    fontSize: typography.fontSize.sm,
   },
   startBtn: {
     backgroundColor: colors.accent,
-    borderRadius: 50,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    borderRadius: spacing.borderRadiusFull,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
     justifyContent: 'center',
     alignItems: 'center',
     minWidth: 70,
@@ -620,8 +538,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(108, 92, 231, 0.3)',
   },
   startBtnText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
+    color: colors.white,
+    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize.md,
   },
 });

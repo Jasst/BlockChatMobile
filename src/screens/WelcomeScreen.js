@@ -4,7 +4,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Image,
   Animated,
   Dimensions,
   StatusBar,
@@ -12,7 +11,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, glassStyle } from '../theme';
+import { colors, spacing, typography, glassStyle } from '../styles';
 import { OvalButton } from '../components/OvalButton';
 import { Ionicons } from '@expo/vector-icons';
 import useUserStore from '../store/userStore';
@@ -23,19 +22,16 @@ export default function WelcomeScreen() {
   const navigation = useNavigation();
   const { isAuthenticated, address } = useUserStore();
 
-  // Анимации
   const fadeAnim = React.useRef(new Animated.Value(0)).current;
   const slideAnim = React.useRef(new Animated.Value(50)).current;
   const scaleAnim = React.useRef(new Animated.Value(0.9)).current;
 
   useEffect(() => {
-    // Если уже авторизован — сразу в Main
     if (isAuthenticated && address) {
       navigation.replace('Main');
       return;
     }
 
-    // Стартовая анимация
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -90,22 +86,20 @@ export default function WelcomeScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={localStyles.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* Фоновый градиент */}
       <LinearGradient
         colors={['#0a0a0f', '#1a1a2e', '#0a0a0f']}
-        style={styles.gradient}
+        style={localStyles.gradient}
       />
 
-      {/* Декоративные круги */}
-      <View style={[styles.glowCircle, styles.glowCircle1]} />
-      <View style={[styles.glowCircle, styles.glowCircle2]} />
+      <View style={[localStyles.glowCircle, localStyles.glowCircle1]} />
+      <View style={[localStyles.glowCircle, localStyles.glowCircle2]} />
 
       <Animated.View
         style={[
-          styles.content,
+          localStyles.content,
           {
             opacity: fadeAnim,
             transform: [
@@ -115,60 +109,55 @@ export default function WelcomeScreen() {
           },
         ]}
       >
-        {/* Логотип */}
-        <View style={styles.logoContainer}>
-          <View style={styles.logo}>
+        <View style={localStyles.logoContainer}>
+          <View style={localStyles.logo}>
             <Ionicons name="shield-checkmark" size={48} color={colors.accent} />
           </View>
-          <View style={styles.logoRing} />
+          <View style={localStyles.logoRing} />
         </View>
 
-        {/* Заголовок */}
-        <Text style={styles.title}>Dark Messenger</Text>
-        <Text style={styles.subtitle}>Decentralized • Encrypted • Secure</Text>
+        <Text style={localStyles.title}>Dark Messenger</Text>
+        <Text style={localStyles.subtitle}>Decentralized • Encrypted • Secure</Text>
 
-        {/* Описание */}
-        <View style={styles.features}>
-          <View style={styles.featureItem}>
+        <View style={localStyles.features}>
+          <View style={localStyles.featureItem}>
             <Ionicons name="lock-closed" size={16} color={colors.accent} />
-            <Text style={styles.featureText}>End-to-end encryption</Text>
+            <Text style={localStyles.featureText}>End-to-end encryption</Text>
           </View>
-          <View style={styles.featureItem}>
+          <View style={localStyles.featureItem}>
             <Ionicons name="git-network" size={16} color={colors.accent} />
-            <Text style={styles.featureText}>Decentralized network</Text>
+            <Text style={localStyles.featureText}>Decentralized network</Text>
           </View>
-          <View style={styles.featureItem}>
+          <View style={localStyles.featureItem}>
             <Ionicons name="wallet" size={16} color={colors.accent} />
-            <Text style={styles.featureText}>Built-in crypto wallet</Text>
+            <Text style={localStyles.featureText}>Built-in crypto wallet</Text>
           </View>
         </View>
 
-        {/* Карточка с кнопками */}
-        <BlurView intensity={20} tint="dark" style={[styles.card, glassStyle]}>
+        <BlurView intensity={20} tint="dark" style={[localStyles.card, glassStyle]}>
           <OvalButton
             title="🔑 Login with Mnemonic"
             primary
             onPress={handleLogin}
-            style={styles.fullWidth}
+            style={localStyles.fullWidth}
             icon={<Ionicons name="key" size={18} color="#fff" style={{ marginRight: 8 }} />}
           />
 
-          <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
+          <View style={localStyles.divider}>
+            <View style={localStyles.dividerLine} />
+            <Text style={localStyles.dividerText}>or</Text>
+            <View style={localStyles.dividerLine} />
           </View>
 
           <OvalButton
             title="✨ Create New Wallet"
             onPress={handleCreateWallet}
-            style={[styles.fullWidth, styles.outlineBtn]}
+            style={[localStyles.fullWidth, localStyles.outlineBtn]}
             icon={<Ionicons name="add-circle" size={18} color={colors.accent} style={{ marginRight: 8 }} />}
           />
         </BlurView>
 
-        {/* Футер */}
-        <Text style={styles.footer}>
+        <Text style={localStyles.footer}>
           By continuing, you agree to our Terms of Service
         </Text>
       </Animated.View>
@@ -176,7 +165,8 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+const localStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.bgPrimary,
@@ -201,7 +191,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     top: height * 0.1,
     left: -50,
-    blur: 100,
   },
   glowCircle2: {
     width: 250,
@@ -212,7 +201,7 @@ const styles = StyleSheet.create({
   },
   content: {
     width: '100%',
-    paddingHorizontal: 30,
+    paddingHorizontal: spacing.xxxl,
     alignItems: 'center',
   },
   logoContainer: {
@@ -220,12 +209,12 @@ const styles = StyleSheet.create({
     height: 100,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: spacing.xxl,
   },
   logo: {
     width: 80,
     height: 80,
-    borderRadius: 24,
+    borderRadius: spacing.borderRadius,
     backgroundColor: 'rgba(108, 92, 231, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -236,67 +225,66 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 100,
     height: 100,
-    borderRadius: 30,
+    borderRadius: spacing.borderRadius,
     borderWidth: 2,
     borderColor: 'rgba(108, 92, 231, 0.2)',
   },
   title: {
-    fontSize: 36,
-    fontWeight: 'bold',
+    fontSize: typography.fontSize.giant,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textMain,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
     textAlign: 'center',
-    letterSpacing: -0.5,
+    letterSpacing: typography.letterSpacing.tight,
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: typography.fontSize.lg,
     color: colors.textMuted,
-    marginBottom: 32,
+    marginBottom: spacing.xxxl,
     textAlign: 'center',
-    letterSpacing: 0.5,
+    letterSpacing: typography.letterSpacing.wide,
   },
   features: {
     alignItems: 'flex-start',
-    marginBottom: 32,
-    gap: 10,
+    marginBottom: spacing.xxxl,
+    gap: spacing.sm,
   },
   featureItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: spacing.sm,
   },
   featureText: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: typography.fontSize.md,
   },
   card: {
     width: '100%',
     maxWidth: 400,
-    padding: 28,
+    padding: spacing.xxl,
     alignItems: 'center',
-    borderRadius: 24,
+    borderRadius: spacing.borderRadius,
     ...glassStyle,
   },
   fullWidth: {
     width: '100%',
-    marginBottom: 0,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
-    marginVertical: 20,
-    gap: 12,
+    marginVertical: spacing.xl,
+    gap: spacing.md,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: colors.glassBorder,
   },
   dividerText: {
     color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.medium,
   },
   outlineBtn: {
     borderColor: colors.accent,
@@ -305,8 +293,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     color: 'rgba(255,255,255,0.3)',
-    fontSize: 12,
-    marginTop: 24,
+    fontSize: typography.fontSize.sm,
+    marginTop: spacing.xxl,
     textAlign: 'center',
   },
 });

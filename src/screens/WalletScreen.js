@@ -20,8 +20,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { GlassCard } from '../components/GlassCard';
 import { OvalButton } from '../components/OvalButton';
+import { GlassModal } from '../components/GlassModal';
 import QRCodeDisplay from '../components/QRCodeDisplay';
-import { colors } from '../theme';
+import { colors, spacing, typography, commonStyles } from '../styles';
 import {
   getBalance,
   getGlobalStats,
@@ -38,24 +39,6 @@ import miningService from '../services/miningService';
 const { width: SCREEN_W } = Dimensions.get('window');
 const BLOCKCOIN_SATS = 1_000_000;
 const AUTO_MINING_KEY = 'autoMining';
-
-const C = {
-  bg: '#0a0a0f',
-  cardBg: 'rgba(20,20,30,0.7)',
-  border: 'rgba(255,255,255,0.08)',
-  borderLight: 'rgba(255,255,255,0.14)',
-  accent: '#6c5ce7',
-  accentGlow: 'rgba(108,92,231,0.35)',
-  accentLight: '#a29bfe',
-  success: '#00b894',
-  successBg: 'rgba(0,184,148,0.12)',
-  danger: '#d63031',
-  dangerBg: 'rgba(214,48,49,0.12)',
-  warning: '#fdcb6e',
-  text: '#f5f6fa',
-  muted: '#a4b0be',
-  darkBg: 'rgba(0,0,0,0.25)',
-};
 
 // ========== Хелперы для стейкинга ==========
 function estimateTimeFromBlock(unlockBlock, currentBlock) {
@@ -102,88 +85,85 @@ const StakingRoute = ({ stakingInfo, onStake, onUnstake, amount, setAmount }) =>
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-      <GlassCard style={styles.tabCard}>
-        <Text style={styles.tabTitle}>Stake Management</Text>
+      <GlassCard style={localStyles.tabCard}>
+        <Text style={localStyles.tabTitle}>Stake Management</Text>
 
         {data.stakes.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Ionicons name="lock-closed-outline" size={40} color={C.muted} style={{ opacity: 0.3 }} />
-            <Text style={styles.emptyText}>No active stakes</Text>
+          <View style={localStyles.emptyState}>
+            <Ionicons name="lock-closed-outline" size={40} color={colors.textMuted} style={{ opacity: 0.3 }} />
+            <Text style={localStyles.emptyText}>No active stakes</Text>
           </View>
         ) : (
           <>
-            {/* Общая информация */}
-            <View style={styles.infoRow}>
-              <View style={[styles.iconCircle, { backgroundColor: 'rgba(108,92,231,0.12)' }]}>
-                <Ionicons name="stats-chart-outline" size={18} color={C.accent} />
+            <View style={localStyles.infoRow}>
+              <View style={[localStyles.iconCircle, { backgroundColor: colors.accentBg }]}>
+                <Ionicons name="stats-chart-outline" size={18} color={colors.accent} />
               </View>
-              <View style={styles.infoBody}>
-                <Text style={styles.infoLabel}>Total Staked</Text>
-                <Text style={styles.infoValue}>
+              <View style={localStyles.infoBody}>
+                <Text style={localStyles.infoLabel}>Total Staked</Text>
+                <Text style={localStyles.infoValue}>
                   {(data.totalStaked / BLOCKCOIN_SATS).toFixed(6)}{' '}
-                  <Text style={styles.infoUnit}>BlockCoin</Text>
+                  <Text style={localStyles.infoUnit}>BlockCoin</Text>
                 </Text>
               </View>
             </View>
 
             {data.expectedIncome > 0 && (
-              <View style={styles.infoRow}>
-                <View style={[styles.iconCircle, { backgroundColor: C.successBg }]}>
-                  <Ionicons name="gift-outline" size={18} color={C.success} />
+              <View style={localStyles.infoRow}>
+                <View style={[localStyles.iconCircle, { backgroundColor: colors.successBg }]}>
+                  <Ionicons name="gift-outline" size={18} color={colors.success} />
                 </View>
-                <View style={styles.infoBody}>
-                  <Text style={styles.infoLabel}>Pending Income</Text>
-                  <Text style={[styles.infoValue, { color: C.success }]}>
+                <View style={localStyles.infoBody}>
+                  <Text style={localStyles.infoLabel}>Pending Income</Text>
+                  <Text style={[localStyles.infoValue, { color: colors.success }]}>
                     {(data.expectedIncome / BLOCKCOIN_SATS).toFixed(6)}{' '}
-                    <Text style={styles.infoUnit}>BlockCoin</Text>
+                    <Text style={localStyles.infoUnit}>BlockCoin</Text>
                   </Text>
                 </View>
               </View>
             )}
 
             {data.apr > 0 && (
-              <View style={styles.infoRow}>
-                <View style={[styles.iconCircle, { backgroundColor: 'rgba(253,203,110,0.12)' }]}>
-                  <Ionicons name="trending-up-outline" size={18} color={C.warning} />
+              <View style={localStyles.infoRow}>
+                <View style={[localStyles.iconCircle, { backgroundColor: colors.warningBg }]}>
+                  <Ionicons name="trending-up-outline" size={18} color={colors.warning} />
                 </View>
-                <View style={styles.infoBody}>
-                  <Text style={styles.infoLabel}>APR</Text>
-                  <Text style={[styles.infoValue, { color: C.warning }]}>
+                <View style={localStyles.infoBody}>
+                  <Text style={localStyles.infoLabel}>APR</Text>
+                  <Text style={[localStyles.infoValue, { color: colors.warning }]}>
                     {data.apr.toFixed(2)}%
                   </Text>
                 </View>
               </View>
             )}
 
-            <View style={styles.divider} />
+            <View style={commonStyles.divider} />
 
-            {/* Список стейков */}
-            <Text style={[styles.infoLabel, { marginBottom: 10 }]}>Active Stakes</Text>
+            <Text style={[localStyles.infoLabel, { marginBottom: spacing.sm }]}>Active Stakes</Text>
             {data.stakes.map((s, i) => {
               const timeEst = estimateTimeFromBlock(s.unlock_block, data.currentBlock);
               return (
-                <View key={i} style={styles.stakeItem}>
-                  <View style={styles.stakeItemLeft}>
-                    <Ionicons name="time-outline" size={14} color={C.muted} />
-                    <Text style={styles.stakeItemTime}>~{timeEst}</Text>
+                <View key={i} style={localStyles.stakeItem}>
+                  <View style={localStyles.stakeItemLeft}>
+                    <Ionicons name="time-outline" size={14} color={colors.textMuted} />
+                    <Text style={localStyles.stakeItemTime}>~{timeEst}</Text>
                   </View>
-                  <Text style={styles.stakeItemAmount}>
+                  <Text style={localStyles.stakeItemAmount}>
                     {(s.amount / BLOCKCOIN_SATS).toFixed(6)} BC
                   </Text>
                 </View>
               );
             })}
 
-            <View style={styles.divider} />
+            <View style={commonStyles.divider} />
           </>
         )}
 
-        {/* Форма */}
-        <View style={styles.row}>
+        <View style={localStyles.row}>
           <TextInput
-            style={[styles.input, { flex: 1 }]}
+            style={[commonStyles.input, { flex: 1, marginBottom: 0 }]}
             placeholder="Amount"
-            placeholderTextColor={C.muted}
+            placeholderTextColor={colors.textMuted}
             value={amount}
             onChangeText={setAmount}
             keyboardType="numeric"
@@ -192,8 +172,8 @@ const StakingRoute = ({ stakingInfo, onStake, onUnstake, amount, setAmount }) =>
           <OvalButton
             title="Unstake"
             onPress={onUnstake}
-            style={{ borderColor: C.danger, backgroundColor: C.dangerBg }}
-            textStyle={{ color: C.danger }}
+            style={{ borderColor: colors.danger, backgroundColor: colors.dangerBg }}
+            textStyle={{ color: colors.danger }}
           />
         </View>
       </GlassCard>
@@ -216,30 +196,29 @@ const TransferRoute = ({
   onShareAddress,
 }) => (
   <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-    {/* SEND */}
-    <GlassCard style={styles.tabCard}>
-      <Text style={styles.tabTitle}>Send BlockCoin</Text>
+    <GlassCard style={localStyles.tabCard}>
+      <Text style={localStyles.tabTitle}>Send BlockCoin</Text>
 
-      <View style={styles.row}>
+      <View style={localStyles.row}>
         <TextInput
-          style={[styles.input, { flex: 1 }]}
+          style={[commonStyles.input, { flex: 1, marginBottom: 0 }]}
           placeholder="Recipient address (64 hex)"
-          placeholderTextColor={C.muted}
+          placeholderTextColor={colors.textMuted}
           value={sendTo}
           onChangeText={setSendTo}
           autoCapitalize="none"
           autoCorrect={false}
         />
-        <TouchableOpacity style={styles.iconBtn} onPress={onScan}>
-          <Ionicons name="scan-outline" size={22} color={C.accent} />
+        <TouchableOpacity style={localStyles.iconBtn} onPress={onScan}>
+          <Ionicons name="scan-outline" size={22} color={colors.accent} />
         </TouchableOpacity>
       </View>
 
-      <View style={styles.row}>
+      <View style={localStyles.row}>
         <TextInput
-          style={[styles.input, { flex: 1 }]}
+          style={[commonStyles.input, { flex: 1, marginBottom: 0 }]}
           placeholder="Amount"
-          placeholderTextColor={C.muted}
+          placeholderTextColor={colors.textMuted}
           value={sendAmount}
           onChangeText={setSendAmount}
           keyboardType="numeric"
@@ -248,54 +227,53 @@ const TransferRoute = ({
       </View>
 
       {fee !== null && (
-        <View style={styles.feeRow}>
-          <Ionicons name="information-circle-outline" size={14} color={C.muted} />
-          <Text style={styles.feeText}>
+        <View style={localStyles.feeRow}>
+          <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />
+          <Text style={localStyles.feeText}>
             Fee: {(fee / BLOCKCOIN_SATS).toFixed(6)} BlockCoin
           </Text>
         </View>
       )}
     </GlassCard>
 
-    {/* RECEIVE */}
-    <GlassCard style={[styles.tabCard, { marginTop: 14 }]}>
-      <Text style={styles.tabTitle}>Receive BlockCoin</Text>
+    <GlassCard style={[localStyles.tabCard, { marginTop: spacing.lg }]}>
+      <Text style={localStyles.tabTitle}>Receive BlockCoin</Text>
 
-      <View style={styles.receiveHeader}>
-        <Text style={styles.receiveLabel}>Your address</Text>
-        <TouchableOpacity style={styles.copyBtn} onPress={onCopyAddress}>
-          <Ionicons name="copy-outline" size={16} color={C.accent} />
-          <Text style={styles.copyBtnText}>Copy</Text>
+      <View style={localStyles.receiveHeader}>
+        <Text style={localStyles.receiveLabel}>Your address</Text>
+        <TouchableOpacity style={localStyles.copyBtn} onPress={onCopyAddress}>
+          <Ionicons name="copy-outline" size={16} color={colors.accent} />
+          <Text style={localStyles.copyBtnText}>Copy</Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.addressBox}>
-        <Text style={styles.addressText} selectable>
+      <View style={localStyles.addressBox}>
+        <Text style={localStyles.addressText} selectable>
           {myAddress || 'Loading address...'}
         </Text>
       </View>
 
       <TouchableOpacity
-        style={styles.toggleQRBtn}
+        style={localStyles.toggleQRBtn}
         onPress={() => setShowQR(!showQR)}
       >
         <Ionicons
           name={showQR ? 'qr-code-outline' : 'expand-outline'}
           size={16}
-          color={C.accent}
+          color={colors.accent}
         />
-        <Text style={styles.toggleQRText}>
+        <Text style={localStyles.toggleQRText}>
           {showQR ? 'Hide QR Code' : 'Show QR Code'}
         </Text>
       </TouchableOpacity>
 
       {showQR && myAddress ? (
-        <View style={styles.qrBlock}>
+        <View style={localStyles.qrBlock}>
           <QRCodeDisplay value={myAddress} size={200} color="#000" backgroundColor="#fff" />
-          <View style={styles.qrActions}>
-            <TouchableOpacity style={styles.qrActionBtn} onPress={onShareAddress}>
-              <Ionicons name="share-outline" size={18} color={C.accent} />
-              <Text style={styles.qrActionText}>Share</Text>
+          <View style={localStyles.qrActions}>
+            <TouchableOpacity style={localStyles.qrActionBtn} onPress={onShareAddress}>
+              <Ionicons name="share-outline" size={18} color={colors.accent} />
+              <Text style={localStyles.qrActionText}>Share</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -306,26 +284,26 @@ const TransferRoute = ({
 
 const HistoryRoute = ({ txs, myAddress }) => (
   <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-    <GlassCard style={styles.tabCard}>
-      <Text style={styles.tabTitle}>Transaction History</Text>
+    <GlassCard style={localStyles.tabCard}>
+      <Text style={localStyles.tabTitle}>Transaction History</Text>
 
       {txs.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="receipt-outline" size={48} color={C.muted} style={{ opacity: 0.35 }} />
-          <Text style={styles.emptyText}>No transactions yet</Text>
+        <View style={localStyles.emptyState}>
+          <Ionicons name="receipt-outline" size={48} color={colors.textMuted} style={{ opacity: 0.35 }} />
+          <Text style={localStyles.emptyText}>No transactions yet</Text>
         </View>
       ) : (
         txs.map((tx, i) => {
           const config = {
-            reward: { label: 'Lottery Reward', sign: '+', icon: 'trophy-outline', color: C.warning, bg: 'rgba(253,203,110,0.12)' },
-            fee: { label: 'Fee', sign: '-', icon: 'cash-outline', color: C.danger, bg: C.dangerBg },
-            transfer: { label: '', sign: '', icon: 'swap-horizontal', color: C.accent, bg: 'rgba(108,92,231,0.1)' },
-            block_reward: { label: 'Block Reward', sign: '+', icon: 'cube-outline', color: C.accent, bg: 'rgba(108,92,231,0.1)' },
-            stake: { label: 'Stake', sign: '-', icon: 'lock-closed-outline', color: C.accent, bg: 'rgba(108,92,231,0.1)' },
-            unstake: { label: 'Unstake', sign: '+', icon: 'lock-open-outline', color: C.success, bg: C.successBg },
-            airdrop: { label: 'Airdrop', sign: '+', icon: 'gift-outline', color: C.warning, bg: 'rgba(253,203,110,0.12)' },
-            message_fee: { label: 'Message Fee', sign: '-', icon: 'chatbubble-outline', color: C.danger, bg: C.dangerBg },
-            staking_reward: { label: 'Staking Reward', sign: '+', icon: 'pulse-outline', color: C.success, bg: C.successBg },
+            reward: { label: 'Lottery Reward', sign: '+', icon: 'trophy-outline', color: colors.warning, bg: colors.warningBg },
+            fee: { label: 'Fee', sign: '-', icon: 'cash-outline', color: colors.danger, bg: colors.dangerBg },
+            transfer: { label: '', sign: '', icon: 'swap-horizontal', color: colors.accent, bg: colors.accentBg },
+            block_reward: { label: 'Block Reward', sign: '+', icon: 'cube-outline', color: colors.accent, bg: colors.accentBg },
+            stake: { label: 'Stake', sign: '-', icon: 'lock-closed-outline', color: colors.accent, bg: colors.accentBg },
+            unstake: { label: 'Unstake', sign: '+', icon: 'lock-open-outline', color: colors.success, bg: colors.successBg },
+            airdrop: { label: 'Airdrop', sign: '+', icon: 'gift-outline', color: colors.warning, bg: colors.warningBg },
+            message_fee: { label: 'Message Fee', sign: '-', icon: 'chatbubble-outline', color: colors.danger, bg: colors.dangerBg },
+            staking_reward: { label: 'Staking Reward', sign: '+', icon: 'pulse-outline', color: colors.success, bg: colors.successBg },
           };
 
           let cfg = config[tx.type] || config.transfer;
@@ -333,10 +311,10 @@ const HistoryRoute = ({ txs, myAddress }) => (
 
           if (tx.type === 'transfer') {
             if (tx.sender === myAddress) {
-              cfg = { ...cfg, label: 'Sent', sign: '-', icon: 'arrow-up-circle-outline', color: C.danger, bg: C.dangerBg };
+              cfg = { ...cfg, label: 'Sent', sign: '-', icon: 'arrow-up-circle-outline', color: colors.danger, bg: colors.dangerBg };
               addressInfo = '→ ' + (tx.recipient?.slice(0, 10) + '...' + tx.recipient?.slice(-4) || '');
             } else {
-              cfg = { ...cfg, label: 'Received', sign: '+', icon: 'arrow-down-circle-outline', color: C.success, bg: C.successBg };
+              cfg = { ...cfg, label: 'Received', sign: '+', icon: 'arrow-down-circle-outline', color: colors.success, bg: colors.successBg };
               addressInfo = '← ' + (tx.sender?.slice(0, 10) + '...' + tx.sender?.slice(-4) || '');
             }
           }
@@ -345,16 +323,16 @@ const HistoryRoute = ({ txs, myAddress }) => (
           const time = tx.timestamp ? new Date(tx.timestamp * 1000).toLocaleString() : '';
 
           return (
-            <View key={i} style={styles.txRow}>
-              <View style={[styles.txIcon, { backgroundColor: cfg.bg }]}>
+            <View key={i} style={localStyles.txRow}>
+              <View style={[localStyles.txIcon, { backgroundColor: cfg.bg }]}>
                 <Ionicons name={cfg.icon} size={20} color={cfg.color} />
               </View>
-              <View style={styles.txBody}>
-                <Text style={styles.txType}>{cfg.label}</Text>
-                {addressInfo ? <Text style={styles.txAddr} numberOfLines={1}>{addressInfo}</Text> : null}
-                <Text style={styles.txTime}>{time}</Text>
+              <View style={localStyles.txBody}>
+                <Text style={localStyles.txType}>{cfg.label}</Text>
+                {addressInfo ? <Text style={localStyles.txAddr} numberOfLines={1}>{addressInfo}</Text> : null}
+                <Text style={localStyles.txTime}>{time}</Text>
               </View>
-              <Text style={[styles.txAmount, { color: cfg.sign === '+' ? C.success : C.danger }]}>
+              <Text style={[localStyles.txAmount, { color: cfg.sign === '+' ? colors.success : colors.danger }]}>
                 {cfg.sign}{amount}
               </Text>
             </View>
@@ -380,15 +358,15 @@ const NetworkRoute = ({ stats }) => {
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
-      <GlassCard style={styles.tabCard}>
-        <Text style={styles.tabTitle}>Network Statistics</Text>
+      <GlassCard style={localStyles.tabCard}>
+        <Text style={localStyles.tabTitle}>Network Statistics</Text>
         {items.map((item, i) => (
-          <View key={i} style={styles.netRow}>
-            <View style={styles.netIconBox}>
-              <Ionicons name={item.icon} size={16} color={C.accent} />
+          <View key={i} style={localStyles.netRow}>
+            <View style={localStyles.netIconBox}>
+              <Ionicons name={item.icon} size={16} color={colors.accent} />
             </View>
-            <Text style={styles.netLabel}>{item.label}</Text>
-            <Text style={styles.netValue}>{item.value}</Text>
+            <Text style={localStyles.netLabel}>{item.label}</Text>
+            <Text style={localStyles.netValue}>{item.value}</Text>
           </View>
         ))}
       </GlassCard>
@@ -420,12 +398,8 @@ export default function WalletScreen() {
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
-
-  // ========== REF для актуального isMining в WebSocket-колбэке ==========
-    // ========== REF для актуального isMining ==========
   const isMiningRef = useRef(false);
 
-  // Синхронизируем ref с state
   useEffect(() => {
     isMiningRef.current = isMining;
   }, [isMining]);
@@ -440,7 +414,7 @@ export default function WalletScreen() {
     Animated.timing(fadeAnim, { toValue: 1, duration: 500, useNativeDriver: true }).start();
   }, []);
 
-    const loadData = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
       const bal = await getBalance();
@@ -460,7 +434,6 @@ export default function WalletScreen() {
     setLoading(false);
   }, []);
 
-  // ← ВСТАВЬТЕ СЮДА
   const softRefresh = useCallback(async () => {
     try {
       const bal = await getBalance();
@@ -472,13 +445,9 @@ export default function WalletScreen() {
       const staking = await getStakingInfo();
       setStakingInfo(staking);
     } catch (e) {
-      // silent fail — не дергаем UI
+      // silent fail
     }
   }, []);
-
-
-
-
 
   const refreshFeeDisplay = async () => {
     try {
@@ -550,7 +519,7 @@ export default function WalletScreen() {
     }
   };
 
-  // ========== WebSocket: перезапуск майнинга при new_block ==========
+  // WebSocket: перезапуск майнинга при new_block
   useEffect(() => {
     const { getWsClient } = require('../shared/rn_core');
     const ws = getWsClient();
@@ -601,7 +570,7 @@ export default function WalletScreen() {
     }
   }, [loadData, loadStakingInfo]);
 
-    // ========== Колбэки майнинга ==========
+  // Колбэки майнинга
   useEffect(() => {
     miningService.setCallbacks({
       onProgress: ({ progress, maxIter, hashrate, eta, percent }) => {
@@ -612,7 +581,7 @@ export default function WalletScreen() {
       },
       onBlockFound: (result) => {
         Alert.alert('🎉 Block mined!', `+${(result.reward || 0) / BLOCKCOIN_SATS} BlockCoin`);
-        softRefresh(); // ← мягкое обновление, без лоадера
+        softRefresh();
         setMiningStatus('Block found! Restarting...');
         setMiningProgress(0);
         setMiningHashRate(0);
@@ -643,7 +612,6 @@ export default function WalletScreen() {
     });
   }, [loadData, loadStakingInfo]);
 
-  // ========== Функции управления майнингом ==========
   const startMining = () => {
     if (isMining) return;
     setIsMining(true);
@@ -705,76 +673,76 @@ export default function WalletScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loader}>
-        <ActivityIndicator size="large" color={C.accent} />
-        <Text style={styles.loaderText}>Loading wallet…</Text>
+      <View style={localStyles.loader}>
+        <ActivityIndicator size="large" color={colors.accent} />
+        <Text style={localStyles.loaderText}>Loading wallet…</Text>
       </View>
     );
   }
 
   return (
-    <Animated.View style={[styles.root, { opacity: fadeAnim }]}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {/* ===== HERO: Баланс ===== */}
-        <GlassCard style={styles.balanceCard}>
-          <Text style={styles.balanceTitle}>Total Balance</Text>
-          <Text style={styles.balanceAmount}>{balance.toFixed(6)}</Text>
-          <Text style={styles.balanceCoin}>BlockCoin</Text>
+    <Animated.View style={[localStyles.root, { opacity: fadeAnim }]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={localStyles.scroll}>
+        {/* BALANCE CARD */}
+        <GlassCard style={localStyles.balanceCard}>
+          <Text style={localStyles.balanceTitle}>Total Balance</Text>
+          <Text style={localStyles.balanceAmount}>{balance.toFixed(6)}</Text>
+          <Text style={localStyles.balanceCoin}>BlockCoin</Text>
 
-          <View style={styles.balanceDivider} />
+          <View style={commonStyles.divider} />
 
-          <View style={styles.balanceRow}>
-            <View style={styles.balanceLeft}>
-              <Ionicons name="lock-closed-outline" size={14} color={C.muted} />
-              <Text style={styles.balanceLabel}>Staked:</Text>
+          <View style={localStyles.balanceRow}>
+            <View style={localStyles.balanceLeft}>
+              <Ionicons name="lock-closed-outline" size={14} color={colors.textMuted} />
+              <Text style={localStyles.balanceLabel}>Staked:</Text>
             </View>
-            <Text style={styles.balanceValue}>
+            <Text style={localStyles.balanceValue}>
               {((stakingInfo.stakes?.reduce((sum, s) => sum + (s.amount || 0), 0) || 0) / BLOCKCOIN_SATS).toFixed(6)} BC
             </Text>
           </View>
 
-          <View style={styles.balanceRow}>
-            <View style={styles.balanceLeft}>
-              <Ionicons name="wifi-outline" size={14} color={C.muted} />
-              <Text style={styles.balanceLabel}>Network:</Text>
+          <View style={localStyles.balanceRow}>
+            <View style={localStyles.balanceLeft}>
+              <Ionicons name="wifi-outline" size={14} color={colors.textMuted} />
+              <Text style={localStyles.balanceLabel}>Network:</Text>
             </View>
-            <Text style={[styles.balanceValue, { color: C.success }]}>● Connected</Text>
+            <Text style={[localStyles.balanceValue, { color: colors.success }]}>● Connected</Text>
           </View>
         </GlassCard>
 
-        {/* ===== HERO: Майнинг ===== */}
-        <GlassCard style={styles.miningCard}>
-          <View style={styles.miningHeader}>
-            <Text style={styles.miningTitle}>Mining</Text>
+        {/* MINING CARD */}
+        <GlassCard style={localStyles.miningCard}>
+          <View style={localStyles.miningHeader}>
+            <Text style={localStyles.miningTitle}>Mining</Text>
             <Animated.View
               style={[
-                styles.miningBadge,
+                localStyles.miningBadge,
                 {
-                  backgroundColor: isMining ? C.successBg : 'rgba(255,255,255,0.05)',
-                  borderColor: isMining ? C.success : C.border,
+                  backgroundColor: isMining ? colors.successBg : 'rgba(255,255,255,0.05)',
+                  borderColor: isMining ? colors.success : colors.glassBorder,
                   transform: [{ scale: isMining ? pulseAnim : 1 }],
                 },
               ]}
             >
-              <View style={[styles.pulseDot, { backgroundColor: isMining ? C.success : C.muted }]} />
-              <Text style={{ color: isMining ? C.success : C.muted, fontSize: 12, fontWeight: '600' }}>
+              <View style={[localStyles.pulseDot, { backgroundColor: isMining ? colors.success : colors.textMuted }]} />
+              <Text style={{ color: isMining ? colors.success : colors.textMuted, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.semibold }}>
                 {isMining ? 'Active' : 'Waiting'}
               </Text>
             </Animated.View>
           </View>
 
-          <Text style={styles.miningStatus}>{miningStatus}</Text>
+          <Text style={localStyles.miningStatus}>{miningStatus}</Text>
 
-          <View style={styles.miningStats}>
-            <View style={styles.statBox}>
-              <Text style={styles.statLabel}>HASH RATE</Text>
-              <Text style={styles.statValue}>
+          <View style={localStyles.miningStats}>
+            <View style={localStyles.statBox}>
+              <Text style={localStyles.statLabel}>HASH RATE</Text>
+              <Text style={localStyles.statValue}>
                 {isMining && miningHashRate > 0 ? miningHashRate.toLocaleString() : '—'} h/s
               </Text>
             </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statLabel}>ETA</Text>
-              <Text style={styles.statValue}>
+            <View style={localStyles.statBox}>
+              <Text style={localStyles.statLabel}>ETA</Text>
+              <Text style={localStyles.statValue}>
                 {isMining && miningEta !== null && miningEta !== Infinity
                   ? (miningEta / 60).toFixed(1) + ' min'
                   : '—'}
@@ -782,44 +750,44 @@ export default function WalletScreen() {
             </View>
           </View>
 
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${miningProgress}%` }]} />
+          <View style={localStyles.progressTrack}>
+            <View style={[localStyles.progressFill, { width: `${miningProgress}%` }]} />
           </View>
 
-          <View style={styles.miningActions}>
+          <View style={localStyles.miningActions}>
             <TouchableOpacity
-              style={[styles.mineBtn, styles.mineStart, isMining && styles.mineDisabled]}
+              style={[localStyles.mineBtn, localStyles.mineStart, isMining && localStyles.mineDisabled]}
               onPress={startMining}
               disabled={isMining}
             >
-              <Text style={styles.mineStartText}>Start Mining</Text>
+              <Text style={localStyles.mineStartText}>Start Mining</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.mineBtn, styles.mineStop, !isMining && styles.mineDisabled]}
+              style={[localStyles.mineBtn, localStyles.mineStop, !isMining && localStyles.mineDisabled]}
               onPress={stopMining}
               disabled={!isMining}
             >
-              <Text style={styles.mineStopText}>Stop</Text>
+              <Text style={localStyles.mineStopText}>Stop</Text>
             </TouchableOpacity>
           </View>
         </GlassCard>
 
-        {/* ===== ТАБЫ (только текст) ===== */}
-        <View style={styles.tabsNav}>
+        {/* TABS */}
+        <View style={localStyles.tabsNav}>
           {tabs.map((tab) => (
             <TouchableOpacity
               key={tab.key}
-              style={[styles.tabBtn, activeTab === tab.key && styles.tabBtnActive]}
+              style={[localStyles.tabBtn, activeTab === tab.key && localStyles.tabBtnActive]}
               onPress={() => setActiveTab(tab.key)}
             >
-              <Text style={[styles.tabBtnText, activeTab === tab.key && styles.tabBtnTextActive]}>
+              <Text style={[localStyles.tabBtnText, activeTab === tab.key && localStyles.tabBtnTextActive]}>
                 {tab.title}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        {/* ===== Контент ===== */}
+        {/* CONTENT */}
         {renderContent()}
       </ScrollView>
 
@@ -836,293 +804,493 @@ export default function WalletScreen() {
   );
 }
 
-// ========== Стили ==========
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  scroll: { padding: 16, paddingBottom: 40 },
-  loader: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.bg },
-  loaderText: { color: C.muted, marginTop: 12, fontSize: 14 },
+// ========== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) ==========
+const localStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.bgPrimary,
+  },
+  scroll: {
+    padding: spacing.lg,
+    paddingBottom: spacing.xxxl,
+  },
+  loader: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.bgPrimary,
+  },
+  loaderText: {
+    color: colors.textMuted,
+    marginTop: spacing.md,
+    fontSize: typography.fontSize.md,
+  },
 
   // BALANCE
   balanceCard: {
-    padding: 24,
-    borderRadius: 24,
-    marginBottom: 14,
+    padding: spacing.xl,
+    borderRadius: spacing.borderRadius,
+    marginBottom: spacing.lg,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.glassBorder,
   },
   balanceTitle: {
-    fontSize: 13,
+    fontSize: typography.fontSize.sm,
     textTransform: 'uppercase',
-    color: C.muted,
-    letterSpacing: 1.5,
-    fontWeight: '700',
-    marginBottom: 10,
+    color: colors.textMuted,
+    letterSpacing: typography.letterSpacing.wide,
+    fontWeight: typography.fontWeight.bold,
+    marginBottom: spacing.sm,
   },
   balanceAmount: {
-    fontSize: 42,
-    fontWeight: '800',
-    color: C.text,
+    fontSize: typography.fontSize.giant,
+    fontWeight: typography.fontWeight.extrabold,
+    color: colors.textMain,
     lineHeight: 48,
   },
   balanceCoin: {
-    color: C.accent,
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  balanceDivider: {
-    height: 1,
-    backgroundColor: C.border,
-    marginVertical: 16,
+    color: colors.accent,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    marginTop: spacing.xs,
   },
   balanceRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: spacing.xs,
   },
-  balanceLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  balanceLabel: { color: C.muted, fontSize: 13 },
-  balanceValue: { color: C.text, fontWeight: '700', fontSize: 13 },
+  balanceLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  balanceLabel: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+  },
+  balanceValue: {
+    color: colors.textMain,
+    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize.sm,
+  },
 
   // MINING
   miningCard: {
-    padding: 20,
-    borderRadius: 24,
-    marginBottom: 14,
+    padding: spacing.xl,
+    borderRadius: spacing.borderRadius,
+    marginBottom: spacing.lg,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.glassBorder,
   },
   miningHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: spacing.md,
   },
-  miningTitle: { fontSize: 18, fontWeight: '700', color: C.text },
+  miningTitle: {
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textMain,
+  },
   miningBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 50,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: spacing.borderRadiusFull,
     borderWidth: 1,
-    gap: 6,
+    gap: spacing.xs,
   },
-  pulseDot: { width: 8, height: 8, borderRadius: 4 },
-  miningStatus: { color: C.muted, fontSize: 13, marginBottom: 14, fontWeight: '500' },
-  miningStats: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  pulseDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  miningStatus: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+    marginBottom: spacing.lg,
+    fontWeight: typography.fontWeight.medium,
+  },
+  miningStats: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
   statBox: {
     flex: 1,
-    backgroundColor: C.darkBg,
-    padding: 12,
-    borderRadius: 16,
+    backgroundColor: colors.bgDark,
+    padding: spacing.md,
+    borderRadius: spacing.borderRadiusSmall,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.glassBorder,
   },
-  statLabel: { fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 },
-  statValue: { fontSize: 15, fontWeight: '700', color: C.text },
+  statLabel: {
+    fontSize: typography.fontSize.xs,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: typography.letterSpacing.wide,
+    marginBottom: spacing.xs,
+  },
+  statValue: {
+    fontSize: typography.fontSize.base,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textMain,
+  },
   progressTrack: {
     height: 6,
     backgroundColor: 'rgba(255,255,255,0.06)',
-    borderRadius: 50,
+    borderRadius: spacing.borderRadiusFull,
     overflow: 'hidden',
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   progressFill: {
     height: '100%',
-    backgroundColor: C.accent,
-    borderRadius: 50,
-    shadowColor: C.accent,
+    backgroundColor: colors.accent,
+    borderRadius: spacing.borderRadiusFull,
+    shadowColor: colors.accent,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.6,
     shadowRadius: 8,
   },
-  miningActions: { flexDirection: 'row', gap: 10 },
+  miningActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   mineBtn: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 50,
+    paddingVertical: spacing.lg,
+    borderRadius: spacing.borderRadiusFull,
     alignItems: 'center',
     justifyContent: 'center',
   },
   mineStart: {
-    backgroundColor: C.accent,
-    shadowColor: C.accentGlow,
+    backgroundColor: colors.accent,
+    shadowColor: colors.accentGlow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 12,
     elevation: 6,
   },
-  mineStartText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  mineStop: { backgroundColor: C.dangerBg, borderWidth: 1, borderColor: C.danger },
-  mineStopText: { color: C.danger, fontWeight: '700', fontSize: 15 },
-  mineDisabled: { opacity: 0.35 },
+  mineStartText: {
+    color: colors.white,
+    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize.base,
+  },
+  mineStop: {
+    backgroundColor: colors.dangerBg,
+    borderWidth: 1,
+    borderColor: colors.danger,
+  },
+  mineStopText: {
+    color: colors.danger,
+    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize.base,
+  },
+  mineDisabled: {
+    opacity: 0.35,
+  },
 
   // TABS
   tabsNav: {
     flexDirection: 'row',
-    marginBottom: 16,
-    backgroundColor: C.cardBg,
-    padding: 5,
-    borderRadius: 50,
+    marginBottom: spacing.lg,
+    backgroundColor: colors.bgSecondary,
+    padding: spacing.xs,
+    borderRadius: spacing.borderRadiusFull,
     borderWidth: 1,
-    borderColor: C.border,
-    gap: 4,
+    borderColor: colors.glassBorder,
+    gap: spacing.xs,
   },
   tabBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 50,
+    paddingVertical: spacing.md,
+    borderRadius: spacing.borderRadiusFull,
     backgroundColor: 'transparent',
   },
   tabBtnActive: {
-    backgroundColor: C.accent,
-    shadowColor: C.accentGlow,
+    backgroundColor: colors.accent,
+    shadowColor: colors.accentGlow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 4,
   },
-  tabBtnText: { color: C.muted, fontWeight: '600', fontSize: 13 },
-  tabBtnTextActive: { color: '#fff' },
+  tabBtnText: {
+    color: colors.textMuted,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.sm,
+  },
+  tabBtnTextActive: {
+    color: colors.white,
+  },
 
   // TAB CONTENT
-  tabCard: { padding: 20, borderRadius: 24, borderWidth: 1, borderColor: C.border },
-  tabTitle: { color: C.text, fontSize: 16, fontWeight: '700', marginBottom: 16 },
+  tabCard: {
+    padding: spacing.xl,
+    borderRadius: spacing.borderRadius,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+  },
+  tabTitle: {
+    color: colors.textMain,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    marginBottom: spacing.lg,
+  },
 
   // FORMS
-  row: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 8 },
-  input: {
-    flex: 1,
-    backgroundColor: C.darkBg,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 50,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    color: C.text,
-    fontSize: 14,
-    minWidth: 80,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+    gap: spacing.sm,
   },
   iconBtn: {
     width: 48,
     height: 48,
-    borderRadius: 50,
-    backgroundColor: 'rgba(108,92,231,0.08)',
+    borderRadius: spacing.borderRadiusFull,
+    backgroundColor: colors.accentBg,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.glassBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  feeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  feeText: { color: C.muted, fontSize: 12 },
+  feeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  feeText: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+  },
 
   // STAKING
-  infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14, gap: 12 },
-  iconCircle: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  infoBody: { flex: 1 },
-  infoLabel: { color: C.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 2 },
-  infoValue: { color: C.text, fontSize: 18, fontWeight: '700' },
-  infoUnit: { color: C.muted, fontSize: 12, fontWeight: '400' },
-  divider: { height: 1, backgroundColor: C.border, marginVertical: 14 },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+    gap: spacing.md,
+  },
+  iconCircle: {
+    width: 42,
+    height: 42,
+    borderRadius: spacing.borderRadiusSmall,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoBody: {
+    flex: 1,
+  },
+  infoLabel: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+    textTransform: 'uppercase',
+    letterSpacing: typography.letterSpacing.wide,
+    marginBottom: spacing.xs,
+  },
+  infoValue: {
+    color: colors.textMain,
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.bold,
+  },
+  infoUnit: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+    fontWeight: typography.fontWeight.normal,
+  },
   stakeItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    backgroundColor: C.darkBg,
-    borderRadius: 12,
-    marginBottom: 8,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.bgDark,
+    borderRadius: spacing.borderRadiusSmall,
+    marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.glassBorder,
   },
-  stakeItemLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  stakeItemTime: { color: C.muted, fontSize: 13 },
-  stakeItemAmount: { color: C.text, fontWeight: '700', fontSize: 13 },
+  stakeItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  stakeItemTime: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+  },
+  stakeItemAmount: {
+    color: colors.textMain,
+    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize.sm,
+  },
 
   // RECEIVE
-  receiveHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  receiveLabel: { color: C.muted, fontSize: 13 },
+  receiveHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  receiveLabel: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.sm,
+  },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(108,92,231,0.08)',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 50,
+    gap: spacing.xs,
+    backgroundColor: colors.accentBg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.borderRadiusFull,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: colors.glassBorder,
   },
-  copyBtnText: { color: C.accent, fontWeight: '600', fontSize: 13 },
+  copyBtnText: {
+    color: colors.accent,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.sm,
+  },
   addressBox: {
-    backgroundColor: C.darkBg,
-    padding: 14,
-    borderRadius: 16,
+    backgroundColor: colors.bgDark,
+    padding: spacing.lg,
+    borderRadius: spacing.borderRadiusSmall,
     borderWidth: 1,
-    borderColor: C.border,
-    marginBottom: 12,
+    borderColor: colors.glassBorder,
+    marginBottom: spacing.md,
   },
-  addressText: { color: C.text, fontFamily: 'monospace', fontSize: 12, lineHeight: 18 },
+  addressText: {
+    color: colors.textMain,
+    fontFamily: 'monospace',
+    fontSize: typography.fontSize.sm,
+    lineHeight: 18,
+  },
   toggleQRBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 50,
+    gap: spacing.sm,
+    paddingVertical: spacing.md,
+    borderRadius: spacing.borderRadiusFull,
     borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: 'rgba(108,92,231,0.06)',
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.accentBg,
   },
-  toggleQRText: { color: C.accent, fontWeight: '600', fontSize: 14 },
-  qrBlock: { alignItems: 'center', marginTop: 16, padding: 16, backgroundColor: '#fff', borderRadius: 20 },
-  qrActions: { marginTop: 14, flexDirection: 'row', gap: 10 },
+  toggleQRText: {
+    color: colors.accent,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.md,
+  },
+  qrBlock: {
+    alignItems: 'center',
+    marginTop: spacing.lg,
+    padding: spacing.lg,
+    backgroundColor: colors.white,
+    borderRadius: spacing.borderRadius,
+  },
+  qrActions: {
+    marginTop: spacing.lg,
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   qrActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 50,
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.borderRadiusFull,
     borderWidth: 1,
-    borderColor: C.border,
-    backgroundColor: 'rgba(108,92,231,0.06)',
+    borderColor: colors.glassBorder,
+    backgroundColor: colors.accentBg,
   },
-  qrActionText: { color: C.accent, fontWeight: '600', fontSize: 13 },
+  qrActionText: {
+    color: colors.accent,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.sm,
+  },
 
   // TRANSACTIONS
-  emptyState: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: C.muted, marginTop: 12, fontSize: 14 },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: spacing.huge,
+  },
+  emptyText: {
+    color: colors.textMuted,
+    marginTop: spacing.md,
+    fontSize: typography.fontSize.md,
+  },
   txRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: colors.glassBorder,
   },
-  txIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  txBody: { flex: 1, marginRight: 8 },
-  txType: { color: C.text, fontSize: 14, fontWeight: '600' },
-  txAddr: { color: C.muted, fontSize: 11, marginTop: 2, fontFamily: 'monospace' },
-  txTime: { color: C.muted, fontSize: 10, marginTop: 2 },
-  txAmount: { fontWeight: '700', fontSize: 14 },
+  txIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: spacing.borderRadiusSmall,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  txBody: {
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  txType: {
+    color: colors.textMain,
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  txAddr: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xs,
+    fontFamily: 'monospace',
+  },
+  txTime: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.xs,
+    marginTop: spacing.xs,
+  },
+  txAmount: {
+    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize.md,
+  },
 
   // NETWORK
   netRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: C.border,
+    borderBottomColor: colors.glassBorder,
   },
-  netIconBox: { width: 32, alignItems: 'center', marginRight: 8 },
-  netLabel: { color: C.muted, fontSize: 14, flex: 1 },
-  netValue: { color: C.text, fontWeight: '700', fontSize: 14, fontFamily: 'monospace' },
+  netIconBox: {
+    width: 32,
+    alignItems: 'center',
+    marginRight: spacing.sm,
+  },
+  netLabel: {
+    color: colors.textMuted,
+    fontSize: typography.fontSize.md,
+    flex: 1,
+  },
+  netValue: {
+    color: colors.textMain,
+    fontWeight: typography.fontWeight.bold,
+    fontSize: typography.fontSize.md,
+    fontFamily: 'monospace',
+  },
 });

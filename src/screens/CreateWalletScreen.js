@@ -6,12 +6,11 @@ import {
   TextInput,
   StyleSheet,
   Alert,
-  ActivityIndicator,
   Switch,
   ScrollView,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { colors, glassStyle } from '../theme';
+import { colors, spacing, typography, glassStyle, commonStyles } from '../styles';
 import { OvalButton } from '../components/OvalButton';
 import DarkCrypto from '../shared/rn_crypto-client';
 import useUserStore from '../store/userStore';
@@ -57,19 +56,15 @@ export default function CreateWalletScreen({ navigation }) {
         throw new Error(registerData.error || 'Registration failed');
       }
 
-      // Сохраняем мнемонику и адрес
       await storage.setItem('mnemonic', newMnemonic);
       await storage.setItem('userAddress', address);
       setAddress(address);
       setAuthenticated(true);
       setMnemonic(newMnemonic);
 
-      // ✅ Сохраняем nonce из ответа сервера (если есть)
       if (registerData.nonce) {
         await storage.setItem('nonce', registerData.nonce);
       } else {
-        // fallback – если сервер не вернул nonce, запрашиваем отдельно
-        console.warn('Nonce not in response, fetching separately...');
         try {
           const nonceRes = await fetch(`${API_BASE_URL}/nonce`);
           if (nonceRes.ok) {
@@ -81,7 +76,6 @@ export default function CreateWalletScreen({ navigation }) {
         }
       }
 
-      // Сохраняем зашифрованную мнемонику, если выбран локальный пароль
       if (saveLocally && password) {
         try {
           const { encryptMnemonic, saveEncryptedMnemonic } = await import('../utils/secureStorage');
@@ -99,7 +93,6 @@ export default function CreateWalletScreen({ navigation }) {
         [{ text: 'OK' }]
       );
 
-      // Инициализируем WebSocket
       await initWebSocket();
       startHeartbeat();
       startStatusPolling();
@@ -115,31 +108,31 @@ export default function CreateWalletScreen({ navigation }) {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <BlurView intensity={20} tint="dark" style={[styles.card, glassStyle]}>
-        <Text style={styles.title}>Create New Wallet</Text>
-        <Text style={styles.subtitle}>Generate a new 24-word recovery phrase</Text>
+    <ScrollView style={commonStyles.container} contentContainerStyle={localStyles.content}>
+      <BlurView intensity={20} tint="dark" style={[localStyles.card, glassStyle]}>
+        <Text style={localStyles.title}>Create New Wallet</Text>
+        <Text style={localStyles.subtitle}>Generate a new 24-word recovery phrase</Text>
 
         {mnemonic && (
-          <View style={styles.mnemonicBox}>
-            <Text style={styles.mnemonicText}>{mnemonic}</Text>
+          <View style={localStyles.mnemonicBox}>
+            <Text style={localStyles.mnemonicText}>{mnemonic}</Text>
           </View>
         )}
 
-        <View style={styles.switchRow}>
+        <View style={localStyles.switchRow}>
           <Switch
             value={saveLocally}
             onValueChange={setSaveLocally}
             trackColor={{ false: '#2a2a2a', true: colors.accent }}
             thumbColor={saveLocally ? '#fff' : '#f4f3f4'}
           />
-          <Text style={styles.switchLabel}>Save locally (with password)</Text>
+          <Text style={localStyles.switchLabel}>Save locally (with password)</Text>
         </View>
 
         {saveLocally && (
           <>
             <TextInput
-              style={styles.input}
+              style={commonStyles.input}
               placeholder="Encryption password"
               placeholderTextColor={colors.textMuted}
               secureTextEntry
@@ -147,7 +140,7 @@ export default function CreateWalletScreen({ navigation }) {
               onChangeText={setPassword}
             />
             <TextInput
-              style={styles.input}
+              style={commonStyles.input}
               placeholder="Confirm password"
               placeholderTextColor={colors.textMuted}
               secureTextEntry
@@ -162,81 +155,67 @@ export default function CreateWalletScreen({ navigation }) {
           primary
           loading={loading}
           onPress={generateWallet}
-          style={styles.fullWidth}
+          style={localStyles.fullWidth}
         />
       </BlurView>
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bgPrimary,
-  },
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+const localStyles = StyleSheet.create({
   content: {
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: spacing.xl,
   },
   card: {
     width: '100%',
     maxWidth: 480,
-    padding: 24,
+    padding: spacing.xxl,
     ...glassStyle,
   },
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: typography.fontSize.huge,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textMain,
-    marginBottom: 8,
+    marginBottom: spacing.sm,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 16,
+    fontSize: typography.fontSize.lg,
     color: colors.textMuted,
-    marginBottom: 24,
+    marginBottom: spacing.xl,
     textAlign: 'center',
   },
   mnemonicBox: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 20,
+    backgroundColor: colors.bgDark,
+    padding: spacing.lg,
+    borderRadius: spacing.borderRadiusSmall,
+    marginBottom: spacing.xl,
     borderWidth: 1,
     borderColor: colors.glassBorder,
   },
   mnemonicText: {
     color: colors.textMain,
-    fontSize: 16,
+    fontSize: typography.fontSize.md,
     textAlign: 'center',
     fontFamily: 'monospace',
   },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
-    gap: 12,
+    marginBottom: spacing.lg,
+    gap: spacing.md,
   },
   switchLabel: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: typography.fontSize.md,
     flexShrink: 1,
-  },
-  input: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
-    borderRadius: 50,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    color: colors.textMain,
-    fontSize: 16,
-    marginBottom: 16,
   },
   fullWidth: {
     width: '100%',
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
 });
