@@ -1,4 +1,7 @@
+// src/components/ScreenPlaceholder.js
+import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { colors, typography, spacing } from '../styles';
 
 export default function ScreenPlaceholder({ title, subtitle = 'Этот экран будет реализован позже' }) {
   return (
@@ -14,17 +17,17 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#0a0a0a',
-    paddingHorizontal: 20,
+    backgroundColor: colors.bgPrimary,
+    paddingHorizontal: spacing.xl,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#ffffff',
-    marginBottom: 8,
+    fontSize: typography.fontSize.huge,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textMain,
+    marginBottom: spacing.sm,
   },
   subtitle: {
-    fontSize: 16,
-    color: '#666666',
+    fontSize: typography.fontSize.lg,
+    color: colors.textMuted,
   },
 });

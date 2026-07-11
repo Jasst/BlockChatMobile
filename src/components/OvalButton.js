@@ -1,7 +1,7 @@
 // src/components/OvalButton.js
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
-import { colors } from '../theme';
+import { colors, spacing, typography } from '../styles';
 
 export const OvalButton = ({
   title,
@@ -24,7 +24,7 @@ export const OvalButton = ({
     disabled={disabled || loading}
   >
     {loading ? (
-      <ActivityIndicator color={primary ? '#fff' : colors.textMain} />
+      <ActivityIndicator color={primary ? colors.white : colors.textMain} />
     ) : (
       <>
         {icon && <Text style={styles.icon}>{icon}</Text>}
@@ -41,9 +41,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 50,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    borderRadius: spacing.borderRadiusFull,
     backgroundColor: 'rgba(255,255,255,0.05)',
     borderWidth: 1,
     borderColor: colors.glassBorder,
@@ -63,14 +63,14 @@ const styles = StyleSheet.create({
   },
   text: {
     color: colors.textMain,
-    fontWeight: '600',
-    fontSize: 14,
+    fontWeight: typography.fontWeight.semibold,
+    fontSize: typography.fontSize.md,
   },
   primaryText: {
-    color: '#fff',
+    color: colors.white,
   },
   icon: {
-    marginRight: 8,
-    fontSize: 18,
+    marginRight: spacing.sm,
+    fontSize: typography.fontSize.xl,
   },
 });

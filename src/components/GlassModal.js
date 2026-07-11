@@ -2,7 +2,7 @@
 import React from 'react';
 import { Modal, View, StyleSheet, TouchableOpacity, Text } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { colors, glassStyle } from '../theme';
+import { colors, glassStyle, spacing, typography } from '../styles';
 
 export const GlassModal = ({
   visible,
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
-    paddingHorizontal: 20,
+    paddingHorizontal: spacing.xl,
   },
   card: {
     ...glassStyle,
@@ -63,32 +63,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
+    padding: spacing.xl,
     borderBottomWidth: 1,
     borderBottomColor: colors.glassBorder,
   },
   title: {
     color: colors.textMain,
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.bold,
   },
   closeBtn: {
-    padding: 4,
+    padding: spacing.xs,
   },
   closeText: {
     color: colors.textMuted,
-    fontSize: 24,
-    lineHeight: 24,
+    fontSize: typography.fontSize.xxl,
+    lineHeight: typography.fontSize.xxl,
   },
   body: {
-    padding: 20,
+    padding: spacing.xl,
   },
   footer: {
-    padding: 16,
+    padding: spacing.lg,
     borderTopWidth: 1,
     borderTopColor: colors.glassBorder,
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: 12,
+    gap: spacing.md,
   },
 });

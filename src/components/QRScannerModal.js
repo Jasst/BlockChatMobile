@@ -1,3 +1,4 @@
+// src/components/QRScannerModal.js
 import React, { useState, useEffect } from 'react';
 import {
   Modal,
@@ -9,6 +10,7 @@ import {
 } from 'react-native';
 import { Camera, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing, typography } from '../styles';
 import { parseQRData } from '../utils/QRManager';
 
 export default function QRScannerModal({ visible, onClose, onScan, title = 'Scan QR Code' }) {
@@ -47,8 +49,8 @@ export default function QRScannerModal({ visible, onClose, onScan, title = 'Scan
     return (
       <Modal visible={visible} transparent animationType="slide">
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#6c5ce7" />
-          <Text style={styles.text}>Requesting camera permission...</Text>
+          <ActivityIndicator size="large" color={colors.accent} />
+          <Text style={[styles.text, { marginTop: spacing.md }]}>Requesting camera permission...</Text>
         </View>
       </Modal>
     );
@@ -58,8 +60,8 @@ export default function QRScannerModal({ visible, onClose, onScan, title = 'Scan
     return (
       <Modal visible={visible} transparent animationType="slide">
         <View style={styles.centered}>
-          <Ionicons name="camera-off" size={64} color="#d63031" />
-          <Text style={[styles.text, { color: '#d63031', marginTop: 16 }]}>No camera access</Text>
+          <Ionicons name="camera-off" size={64} color={colors.danger} />
+          <Text style={[styles.text, { color: colors.danger, marginTop: spacing.lg }]}>No camera access</Text>
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
             <Text style={styles.closeText}>Close</Text>
           </TouchableOpacity>
@@ -82,7 +84,7 @@ export default function QRScannerModal({ visible, onClose, onScan, title = 'Scan
           <View style={styles.header}>
             <Text style={styles.headerTitle}>{title}</Text>
             <TouchableOpacity onPress={onClose}>
-              <Ionicons name="close" size={28} color="#fff" />
+              <Ionicons name="close" size={28} color={colors.white} />
             </TouchableOpacity>
           </View>
           <View style={styles.scanFrame} />
@@ -99,34 +101,71 @@ export default function QRScannerModal({ visible, onClose, onScan, title = 'Scan
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'black' },
-  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 40 },
+  container: { flex: 1, backgroundColor: colors.black },
+  overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: spacing.huge },
   header: {
     position: 'absolute',
-    top: 40,
-    left: 20,
-    right: 20,
+    top: spacing.huge,
+    left: spacing.xl,
+    right: spacing.xl,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     zIndex: 10,
   },
-  headerTitle: { color: '#fff', fontSize: 18, fontWeight: '600' },
-  scanFrame: { width: 280, height: 280, borderWidth: 2, borderColor: '#6c5ce7', borderRadius: 12 },
+  headerTitle: {
+    color: colors.white,
+    fontSize: typography.fontSize.xl,
+    fontWeight: typography.fontWeight.semibold,
+  },
+  scanFrame: {
+    width: 280,
+    height: 280,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    borderRadius: spacing.borderRadiusSmall,
+  },
   instruction: {
     position: 'absolute',
-    bottom: 60,
-    color: '#fff',
-    fontSize: 16,
+    bottom: spacing.huge,
+    color: colors.white,
+    fontSize: typography.fontSize.lg,
     backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.borderRadiusFull,
   },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0a0a0a' },
-  text: { color: '#fff', fontSize: 16, marginTop: 12 },
-  closeButton: { marginTop: 20, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 50, backgroundColor: '#6c5ce7' },
-  closeText: { color: '#fff', fontWeight: 'bold' },
-  errorContainer: { position: 'absolute', top: 100, backgroundColor: 'rgba(214, 48, 49, 0.9)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8 },
-  errorText: { color: '#fff', fontWeight: 'bold' },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.bgPrimary,
+  },
+  text: {
+    color: colors.textMain,
+    fontSize: typography.fontSize.lg,
+  },
+  closeButton: {
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.borderRadiusFull,
+    backgroundColor: colors.accent,
+  },
+  closeText: {
+    color: colors.white,
+    fontWeight: typography.fontWeight.bold,
+  },
+  errorContainer: {
+    position: 'absolute',
+    top: spacing.huge + 60,
+    backgroundColor: 'rgba(214, 48, 49, 0.9)',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.borderRadiusSmall,
+  },
+  errorText: {
+    color: colors.white,
+    fontWeight: typography.fontWeight.bold,
+  },
 });

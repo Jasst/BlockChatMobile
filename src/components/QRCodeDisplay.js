@@ -1,6 +1,8 @@
+// src/components/QRCodeDisplay.js
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { spacing } from '../styles';
 
 export default function QRCodeDisplay({ value, size = 200, color = '#000', backgroundColor = '#fff' }) {
   if (!value) return null;
@@ -16,7 +18,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#fff',
-    padding: 8,
-    borderRadius: 12,
+    padding: spacing.sm,
+    borderRadius: spacing.borderRadiusSmall,
   },
 });

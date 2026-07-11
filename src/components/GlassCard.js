@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { colors, glassStyle } from '../theme';
+import { colors, glassStyle, spacing } from '../styles';
 
 export const GlassCard = ({ children, style, intensity = 20, ...props }) => (
   <View style={[styles.wrapper, style]} {...props}>
@@ -19,8 +19,8 @@ const styles = StyleSheet.create({
   },
   blur: {
     flex: 1,
-    padding: 24,
-    borderRadius: 24,
+    padding: spacing.xxl,
+    borderRadius: spacing.borderRadius,
     overflow: 'hidden',
   },
 });
