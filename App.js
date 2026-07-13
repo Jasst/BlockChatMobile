@@ -99,8 +99,7 @@ export default function App() {
     );
   }
 
-  // ✅ Глобальная ссылка для навигации (должна быть установлена до рендера навигатора)
-  global.navigationRef = navigationRef;
+
 
   return (
     <NavigationContainer ref={navigationRef}>

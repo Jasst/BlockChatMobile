@@ -11,7 +11,7 @@ import GroupsScreen from '../screens/GroupsScreen';
 import WalletScreen from '../screens/WalletScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import CallScreen from '../screens/CallScreen';
-// import AIChatScreen from '../screens/AIChatScreen'; // пока не реализован
+import CallsScreen from '../screens/CallsScreen'; // <-- НОВЫЙ ИМПОРТ
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -27,7 +27,6 @@ function ChatsStack() {
       <Stack.Screen name="ChatList" component={ChatScreen} />
       <Stack.Screen name="ChatDetail" component={ChatDetailScreen} />
       <Stack.Screen name="Call" component={CallScreen} options={{ headerShown: false }} />
-      {/* <Stack.Screen name="AIChat" component={AIChatScreen} /> */}
     </Stack.Navigator>
   );
 }
@@ -43,7 +42,7 @@ export default function BottomTabs() {
           left: spacing.lg,
           right: spacing.lg,
           height: 70,
-          borderRadius: 60, // можно заменить на spacing.borderRadiusFull, но это число больше 50, используем 60 как кастомное, но можно оставить
+          borderRadius: 60,
           backgroundColor: 'transparent',
           borderTopWidth: 0,
           elevation: 0,
@@ -81,6 +80,8 @@ export default function BottomTabs() {
             iconName = focused ? 'people' : 'people-outline';
           } else if (route.name === 'Groups') {
             iconName = focused ? 'people-circle' : 'people-circle-outline';
+          } else if (route.name === 'Calls') {   // <-- НОВАЯ ВКЛАДКА
+            iconName = focused ? 'call' : 'call-outline';
           } else if (route.name === 'Wallet') {
             iconName = focused ? 'wallet' : 'wallet-outline';
           } else if (route.name === 'Profile') {
@@ -93,6 +94,7 @@ export default function BottomTabs() {
       <Tab.Screen name="Chats" component={ChatsStack} />
       <Tab.Screen name="Contacts" component={ContactsScreen} />
       <Tab.Screen name="Groups" component={GroupsScreen} />
+      <Tab.Screen name="Calls" component={CallsScreen} />   {/* НОВАЯ ВКЛАДКА */}
       <Tab.Screen name="Wallet" component={WalletScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

@@ -3,6 +3,8 @@ import * as WebRTC from 'expo-webrtc';
 import * as Audio from 'expo-av';
 import { getWsClient } from './rn_core';
 import { API_BASE_URL } from '../config/constants';
+import { useCallStore } from '../store/callStore';
+import { navigationRef } from '../navigation/RootNavigation'; // ✅ импортируем навигацию
 
 class CallManager {
   constructor() {
@@ -12,25 +14,24 @@ class CallManager {
     this.currentCallId = null;
     this.currentPartner = null;
     this.isInitiator = false;
-    this.isAudioOnly = true;          // true = только аудио, false = видео
+    this.isAudioOnly = true;
     this.isMuted = false;
     this.isSpeakerEnabled = false;
     this.isVideoEnabled = false;
     this.callStartTime = null;
     this.durationInterval = null;
     this.iceServers = [];
-    this._incomingModal = null;       // для хранения ссылки на модалку входящего вызова
+    this._incomingModal = null;
     this._connectTimeout = null;
     this._disconnectTimer = null;
     this.pendingCandidates = [];
     this.pendingAnswer = null;
     this.isEstablishing = false;
-
-    // Ссылка на экран звонка (будет устанавливаться при монтировании)
     this.callScreenRef = null;
+    this._pendingOffer = null;
+    this._callRecordId = null;
   }
 
-  // ===== 1. Получение ICE-серверов с сервера =====
   async getIceServers() {
     try {
       const res = await fetch(`${API_BASE_URL}/calls/turn-credentials`);
@@ -43,14 +44,10 @@ class CallManager {
     }
   }
 
-  // ===== 2. Инициализация (вызывать при старте приложения) =====
   async init() {
     await this.getIceServers();
-    // Запрос разрешений на камеру и микрофон заранее (по желанию)
-    // await this.requestPermissions();
   }
 
-  // ===== 3. Запрос разрешений =====
   async requestPermissions() {
     const { status: camera } = await WebRTC.mediaDevices.getUserMedia({ video: true })
       .then(() => ({ status: 'granted' }))
@@ -61,10 +58,8 @@ class CallManager {
     return { camera: camera === 'granted', audio: audio === 'granted' };
   }
 
-  // ===== 4. Создание исходящего звонка =====
   async makeCall(partnerAddress, isVideo = false, partnerName = '') {
     if (this.currentCallId) {
-      // Если звонок уже активен, завершаем его
       this.endCall();
       await new Promise(r => setTimeout(r, 500));
     }
@@ -75,24 +70,34 @@ class CallManager {
       this.currentPartner = partnerAddress;
       this.isInitiator = true;
       this.currentCallId = `call_${Date.now()}_${Math.random().toString(36)}`;
+      this.callStartTime = Date.now();
 
-      // Получаем медиапоток
+      const record = {
+        id: this.currentCallId,
+        partnerAddress,
+        partnerName: partnerName || partnerAddress.slice(0, 10),
+        direction: 'outgoing',
+        startTime: this.callStartTime,
+        endTime: null,
+        duration: 0,
+        answered: false,
+        video: isVideo,
+      };
+      useCallStore.getState().addCall(record);
+      this._callRecordId = this.currentCallId;
+
       const constraints = { audio: true, video: isVideo };
       this.localStream = await WebRTC.mediaDevices.getUserMedia(constraints);
 
-      // Создаём PeerConnection
       await this.createPeerConnection();
 
-      // Добавляем треки
       this.localStream.getTracks().forEach(track => {
         this.pc.addTrack(track, this.localStream);
       });
 
-      // Создаём offer
       const offer = await this.pc.createOffer();
       await this.pc.setLocalDescription(offer);
 
-      // Отправляем сигнал
       const ws = getWsClient();
       ws.send({
         type: 'call_offer',
@@ -102,10 +107,8 @@ class CallManager {
         video: isVideo,
       });
 
-      // Показываем экран звонка (через навигацию)
       this.navigateToCallScreen('outgoing', partnerName || partnerAddress.slice(0, 10));
 
-      // Запускаем таймер ожидания подключения
       this._connectTimeout = setTimeout(() => {
         if (this.pc && this.pc.connectionState !== 'connected') {
           this.endCall();
@@ -122,7 +125,6 @@ class CallManager {
     }
   }
 
-  // ===== 5. Ответ на входящий звонок =====
   async answerCall(callId, fromAddress, offerSdp, partnerName = '', isVideo = false) {
     this.stopIncomingSound();
     this.isEstablishing = true;
@@ -131,6 +133,27 @@ class CallManager {
       this.currentPartner = fromAddress;
       this.isInitiator = false;
       this.isAudioOnly = !isVideo;
+      this.callStartTime = Date.now();
+
+      const store = useCallStore.getState();
+      const existing = store.calls.find(c => c.id === callId);
+      if (existing) {
+        store.updateCall(callId, { answered: true, startTime: this.callStartTime });
+      } else {
+        const record = {
+          id: callId,
+          partnerAddress: fromAddress,
+          partnerName: partnerName || fromAddress.slice(0, 10),
+          direction: 'incoming',
+          startTime: this.callStartTime,
+          endTime: null,
+          duration: 0,
+          answered: true,
+          video: isVideo,
+        };
+        store.addCall(record);
+        this._callRecordId = callId;
+      }
 
       const constraints = { audio: true, video: isVideo };
       this.localStream = await WebRTC.mediaDevices.getUserMedia(constraints);
@@ -140,11 +163,9 @@ class CallManager {
         this.pc.addTrack(track, this.localStream);
       });
 
-      // Устанавливаем удалённое описание
       await this.pc.setRemoteDescription(new WebRTC.RTCSessionDescription(offerSdp));
       this.flushPendingCandidates();
 
-      // Создаём ответ
       const answer = await this.pc.createAnswer();
       await this.pc.setLocalDescription(answer);
 
@@ -167,7 +188,6 @@ class CallManager {
     }
   }
 
-  // ===== 6. Создание PeerConnection =====
   async createPeerConnection() {
     if (this.pc) {
       this.pc.close();
@@ -178,7 +198,6 @@ class CallManager {
     const config = { iceServers: this.iceServers };
     this.pc = new WebRTC.RTCPeerConnection(config);
 
-    // Обработка ICE-кандидатов
     this.pc.onicecandidate = (event) => {
       if (event.candidate && this.currentPartner) {
         const ws = getWsClient();
@@ -191,14 +210,11 @@ class CallManager {
       }
     };
 
-    // Обработка удалённого потока
     this.pc.ontrack = (event) => {
       this.remoteStream = event.streams[0];
-      // Передаём поток в UI
       if (this.callScreenRef) {
         this.callScreenRef.setRemoteStream(this.remoteStream);
       }
-      // Если звонок был аудио, но пришло видео – обновляем UI
       if (this.remoteStream && this.remoteStream.getVideoTracks().length > 0) {
         this.isAudioOnly = false;
         if (this.callScreenRef) {
@@ -207,7 +223,6 @@ class CallManager {
       }
     };
 
-    // Статус соединения
     this.pc.onconnectionstatechange = () => {
       const state = this.pc.connectionState;
       console.log('[CallManager] connection state:', state);
@@ -220,10 +235,12 @@ class CallManager {
           this.callScreenRef.setStatus('connected');
         }
         if (!this.callStartTime) this.startCallTimer();
+        if (this._callRecordId) {
+          useCallStore.getState().updateCall(this._callRecordId, { answered: true });
+        }
       }
     };
 
-    // ICE-состояние (для перезапуска при проблемах)
     this.pc.oniceconnectionstatechange = () => {
       const state = this.pc.iceConnectionState;
       if (state === 'failed' && this.currentPartner) {
@@ -241,7 +258,6 @@ class CallManager {
     };
   }
 
-  // ===== 7. Обработка удалённого SDP ответа =====
   handleRemoteAnswer(answerSdp) {
     if (!this.pc || !this.pc.localDescription) {
       this.pendingAnswer = answerSdp;
@@ -252,7 +268,6 @@ class CallManager {
       .catch(err => console.error('setRemoteDescription answer error:', err));
   }
 
-  // ===== 8. Обработка удалённого ICE-кандидата =====
   handleRemoteIce(candidate) {
     if (!candidate) return;
     if (!this.pc || !this.pc.remoteDescription) {
@@ -263,7 +278,6 @@ class CallManager {
       .catch(err => console.warn('addIceCandidate error:', err));
   }
 
-  // ===== 9. Flush буферизованных кандидатов =====
   flushPendingCandidates() {
     if (!this.pc) return;
     for (const cand of this.pendingCandidates) {
@@ -278,7 +292,6 @@ class CallManager {
     }
   }
 
-  // ===== 10. ICE-рестарт =====
   async restartIce() {
     if (!this.pc || !this.currentPartner) return;
     try {
@@ -299,7 +312,6 @@ class CallManager {
     }
   }
 
-  // ===== 11. Полный перезапуск звонка (для инициатора) =====
   async restartCallFull() {
     if (!this.isInitiator) {
       this.endCall();
@@ -314,12 +326,38 @@ class CallManager {
     await this.makeCall(partner, isVideo, name);
   }
 
-  // ===== 12. Завершение звонка =====
   endCall() {
     this.stopIncomingSound();
     this.stopCallTimer();
     if (this._connectTimeout) clearTimeout(this._connectTimeout);
     if (this._disconnectTimer) clearTimeout(this._disconnectTimer);
+
+    if (this.currentCallId && this.currentPartner) {
+      const endTime = Date.now();
+      const duration = this.callStartTime ? Math.floor((endTime - this.callStartTime) / 1000) : 0;
+      const store = useCallStore.getState();
+      const existing = store.calls.find(c => c.id === this.currentCallId);
+      if (existing) {
+        store.updateCall(this.currentCallId, {
+          endTime,
+          duration,
+          answered: existing.answered || (this.pc?.connectionState === 'connected'),
+        });
+      } else {
+        const record = {
+          id: this.currentCallId,
+          partnerAddress: this.currentPartner,
+          partnerName: this.callScreenRef?.getPartnerName?.() || this.currentPartner.slice(0, 10),
+          direction: this.isInitiator ? 'outgoing' : 'incoming',
+          startTime: this.callStartTime || endTime,
+          endTime,
+          duration,
+          answered: this.pc?.connectionState === 'connected',
+          video: !this.isAudioOnly,
+        };
+        store.addCall(record);
+      }
+    }
 
     if (this.pc) {
       this.pc.close();
@@ -346,22 +384,34 @@ class CallManager {
     this.isEstablishing = false;
     this.isVideoEnabled = false;
 
-    // Закрыть экран звонка
     if (this.callScreenRef) {
       this.callScreenRef.closeScreen();
     }
     this.showToast('Call ended');
   }
 
-  // ===== 13. Отклонение входящего звонка =====
   rejectCall(callId, from) {
     const ws = getWsClient();
     ws.send({ type: 'call_reject', target: from, call_id: callId });
     this.hideIncomingModal();
+    const record = {
+      id: callId,
+      partnerAddress: from,
+      partnerName: this.callScreenRef?.getPartnerName?.() || from.slice(0, 10),
+      direction: 'incoming',
+      startTime: Date.now(),
+      endTime: Date.now(),
+      duration: 0,
+      answered: false,
+      video: false,
+    };
+    useCallStore.getState().addCall(record);
     this.showToast('Call rejected');
+    if (this.callScreenRef) {
+      this.callScreenRef.closeScreen();
+    }
   }
 
-  // ===== 14. Управление микрофоном =====
   toggleMute() {
     if (!this.localStream) return;
     this.isMuted = !this.isMuted;
@@ -371,7 +421,6 @@ class CallManager {
     }
   }
 
-  // ===== 15. Управление камерой =====
   toggleVideo() {
     if (!this.localStream) return;
     const videoTracks = this.localStream.getVideoTracks();
@@ -383,9 +432,7 @@ class CallManager {
     }
   }
 
-  // ===== 16. Переключение динамика (громкая связь) =====
   async toggleSpeaker() {
-    // Используем expo-av для переключения аудио-маршрута
     try {
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
@@ -403,7 +450,6 @@ class CallManager {
     }
   }
 
-  // ===== 17. Таймер разговора =====
   startCallTimer() {
     if (this.durationInterval) clearInterval(this.durationInterval);
     this.callStartTime = Date.now();
@@ -430,49 +476,33 @@ class CallManager {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   }
 
-  // ===== 18. Навигация на экран звонка =====
   navigateToCallScreen(mode, partnerName) {
-    // Получаем навигатор из глобального контекста (должен быть установлен в App)
-    const navigator = global.navigationRef;
-    if (navigator) {
-      navigator.navigate('Call', {
-        mode,          // 'outgoing' | 'active' | 'incoming'
+    if (navigationRef.isReady()) {
+      navigationRef.navigate('Call', {
+        mode,
         partnerName,
         callManager: this,
       });
     } else {
-      console.warn('Navigation ref not set, cannot open CallScreen');
+      console.warn('Navigation ref not ready, cannot open CallScreen');
     }
   }
 
-  // ===== 19. Уведомления / тосты =====
   showToast(msg) {
-    // Если у вас есть система уведомлений, используйте её
     console.log('[CallManager] Toast:', msg);
-    // Например, можно через Alert.alert (но для простоты используем console)
-    // В реальном приложении используйте NotificationManager или Alert
   }
 
-  // ===== 20. Звук входящего вызова (заглушка) =====
   playIncomingSound() {
-    // Можно реализовать через expo-av воспроизведение короткого звука
     console.log('🔔 Incoming call sound');
   }
 
-  stopIncomingSound() {
-    // Остановка звука
-  }
+  stopIncomingSound() {}
 
-  hideIncomingModal() {
-    // Закрыть модалку входящего вызова (если используете модалку, а не экран)
-    // В нашем случае мы используем экран Call, поэтому этот метод можно не использовать
-  }
+  hideIncomingModal() {}
 
-  // ===== 21. Обработка сигналов WebSocket =====
   handleCallSignal(data) {
     const { type, call_id, from, sdp, candidate, from_name, video } = data;
 
-    // Игнорируем устаревшие сигналы
     if (call_id && this.currentCallId && call_id !== this.currentCallId) {
       console.warn('Stale signal ignored', call_id);
       return;
@@ -481,21 +511,32 @@ class CallManager {
     switch (type) {
       case 'incoming_call':
         if (this.currentCallId) {
-          // Занято – отклоняем
           const ws = getWsClient();
           ws.send({ type: 'call_reject', target: from, call_id });
           return;
         }
-        // Показываем входящий вызов – открываем CallScreen в режиме incoming
         this.currentCallId = call_id;
         this.currentPartner = from;
         this.isInitiator = false;
         this.isAudioOnly = !video;
-        this.playIncomingSound();
-        // Навигация на экран звонка в режиме incoming
-        this.navigateToCallScreen('incoming', from_name || from.slice(0, 10));
-        // Сохраняем offer для ответа
         this._pendingOffer = sdp;
+
+        const record = {
+          id: call_id,
+          partnerAddress: from,
+          partnerName: from_name || from.slice(0, 10),
+          direction: 'incoming',
+          startTime: Date.now(),
+          endTime: null,
+          duration: 0,
+          answered: false,
+          video: video || false,
+        };
+        useCallStore.getState().addCall(record);
+        this._callRecordId = call_id;
+
+        this.playIncomingSound();
+        this.navigateToCallScreen('incoming', from_name || from.slice(0, 10));
         break;
 
       case 'call_answer':
@@ -521,6 +562,5 @@ class CallManager {
   }
 }
 
-// Создаём и экспортируем синглтон
 const callManager = new CallManager();
 export default callManager;

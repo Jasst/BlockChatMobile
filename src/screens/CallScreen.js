@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { RTCView } from 'expo-webrtc';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing, typography, commonStyles } from '../styles';
+import { colors, spacing, typography } from '../styles';
 import { GlassCard } from '../components/GlassCard';
 
 export default function CallScreen({ route, navigation }) {
@@ -22,7 +22,6 @@ export default function CallScreen({ route, navigation }) {
   const [videoEnabled, setVideoEnabled] = useState(true);
   const [speakerEnabled, setSpeakerEnabled] = useState(false);
 
-  // Регистрируем колбэки для CallManager
   useEffect(() => {
     callManager.callScreenRef = {
       setRemoteStream: (stream) => setRemoteStream(stream),
@@ -56,7 +55,6 @@ export default function CallScreen({ route, navigation }) {
     }
   };
 
-  // Рендер кнопок в зависимости от режима
   const renderControls = () => {
     if (mode === 'incoming') {
       return (
@@ -107,36 +105,28 @@ export default function CallScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Видео удалённого участника */}
       <RTCView
         streamURL={remoteStream?.toURL()}
         style={styles.remoteVideo}
         objectFit="cover"
       />
-
-      {/* Видео себя (маленькое окно) */}
       <RTCView
         streamURL={localStream?.toURL()}
         style={styles.localVideo}
         mirror
         objectFit="cover"
       />
-
-      {/* Информационная панель (стеклянная карточка) */}
       <GlassCard style={styles.infoCard}>
         <Text style={styles.name}>{partnerName}</Text>
         <Text style={styles.statusText}>
           {status === 'connected' ? `Connected ${duration}` : 'Connecting...'}
         </Text>
       </GlassCard>
-
-      {/* Кнопки управления */}
       {renderControls()}
     </SafeAreaView>
   );
 }
 
-// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные для этого экрана) =====
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -163,7 +153,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
-    backgroundColor: 'rgba(0,0,0,0.6)', // поверх стекла, чтобы текст был читаем
+    backgroundColor: 'rgba(0,0,0,0.6)',
     borderColor: 'rgba(255,255,255,0.15)',
   },
   name: {
