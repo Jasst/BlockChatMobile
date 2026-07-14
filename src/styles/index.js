@@ -1,9 +1,8 @@
 // src/styles/index.js
 export * from './colors';
 export * from './spacing';
-export * from './typography';
+export { typography } from './typography.js';   // именованный экспорт с расширением
 export * from './glass';
-export * from './common';
+export * from './commonStyles';
 
-// Для обратной совместимости с вашим старым theme.js
 export { colors as themeColors, glassStyle as themeGlass } from './colors';
