@@ -7,7 +7,7 @@ import {
   StyleSheet,
   SafeAreaView,
 } from 'react-native';
-import { RTCView } from 'expo-webrtc';
+import { RTCView } from 'react-native-webrtc';   // ← изменён импорт
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography } from '../styles';
 import { GlassCard } from '../components/GlassCard';
@@ -106,7 +106,7 @@ export default function CallScreen({ route, navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <RTCView
-        streamURL={remoteStream?.toURL()}
+        streamURL={remoteStream?.toURL()}   // ← оставляем как есть, работает
         style={styles.remoteVideo}
         objectFit="cover"
       />

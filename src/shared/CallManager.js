@@ -1,10 +1,10 @@
 // shared/CallManager.js
-import * as WebRTC from 'expo-webrtc';
+import * as WebRTC from 'react-native-webrtc';   // ← изменено
 import * as Audio from 'expo-av';
 import { getWsClient } from './rn_core';
 import { API_BASE_URL } from '../config/constants';
 import { useCallStore } from '../store/callStore';
-import { navigationRef } from '../navigation/RootNavigation'; // ✅ импортируем навигацию
+import { navigationRef } from '../navigation/RootNavigation';
 
 class CallManager {
   constructor() {
