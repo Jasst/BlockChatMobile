@@ -1,5 +1,5 @@
 // src/screens/ProfileScreen.js
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Alert,
   ScrollView,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import useUserStore from '../store/userStore';
@@ -17,19 +18,16 @@ import { GlassCard } from '../components/GlassCard';
 import { OvalButton } from '../components/OvalButton';
 import { GlassModal } from '../components/GlassModal';
 import { colors, spacing, typography, commonStyles } from '../styles';
+import { decryptMnemonic } from '../utils/secureStorage';
 
 export default function ProfileScreen() {
-  const { address, logout } = useUserStore();
+  const { address, logout, encryptedMnemonic } = useUserStore();
   const [mnemonic, setMnemonic] = useState('');
   const [showMnemonic, setShowMnemonic] = useState(false);
   const [mnemonicModalVisible, setMnemonicModalVisible] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const stored = await storage.getItem('mnemonic');
-      if (stored) setMnemonic(stored);
-    })();
-  }, []);
+  const [unlockPassword, setUnlockPassword] = useState('');
+  const [passwordPromptVisible, setPasswordPromptVisible] = useState(false);
+  const [decryptLoading, setDecryptLoading] = useState(false);
 
   const copyAddress = () => {
     if (address) {
@@ -46,9 +44,38 @@ export default function ProfileScreen() {
     }
   };
 
+  // ✅ БЕЗОПАСНОСТЬ: требуется ввод пароля для расшифровки
   const handleRevealMnemonic = () => {
-    setMnemonicModalVisible(true);
-    setShowMnemonic(true);
+    if (!encryptedMnemonic) {
+      Alert.alert('Error', 'No encrypted wallet found. Please log in again.');
+      return;
+    }
+    setPasswordPromptVisible(true);
+    setUnlockPassword('');
+  };
+
+  const handleDecryptMnemonic = async () => {
+    if (!unlockPassword.trim()) {
+      Alert.alert('Error', 'Please enter your encryption password');
+      return;
+    }
+    setDecryptLoading(true);
+    try {
+      const decrypted = await decryptMnemonic(encryptedMnemonic, unlockPassword);
+      if (decrypted) {
+        setMnemonic(decrypted);
+        setShowMnemonic(true);
+        setMnemonicModalVisible(true);
+        setPasswordPromptVisible(false);
+        setUnlockPassword('');
+      } else {
+        Alert.alert('Error', 'Wrong password');
+      }
+    } catch (e) {
+      Alert.alert('Error', 'Failed to decrypt mnemonic');
+    } finally {
+      setDecryptLoading(false);
+    }
   };
 
   const downloadQR = () => {
@@ -106,11 +133,41 @@ export default function ProfileScreen() {
         />
       </GlassCard>
 
+      {/* Модалка для ввода пароля */}
+      <GlassModal
+        visible={passwordPromptVisible}
+        onClose={() => setPasswordPromptVisible(false)}
+        title="Enter Wallet Password"
+      >
+        <TextInput
+          style={commonStyles.input}
+          placeholder="Encryption password"
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry
+          value={unlockPassword}
+          onChangeText={setUnlockPassword}
+        />
+        <OvalButton
+          title={decryptLoading ? 'Decrypting…' : 'Reveal Mnemonic'}
+          primary
+          loading={decryptLoading}
+          onPress={handleDecryptMnemonic}
+          style={{ marginTop: spacing.md }}
+        />
+        <OvalButton
+          title="Cancel"
+          onPress={() => setPasswordPromptVisible(false)}
+          style={{ marginTop: spacing.sm }}
+        />
+      </GlassModal>
+
+      {/* Модалка показа мнемоники */}
       <GlassModal
         visible={mnemonicModalVisible}
         onClose={() => {
           setMnemonicModalVisible(false);
           setShowMnemonic(false);
+          setMnemonic('');
         }}
         title="Your Mnemonic"
       >
@@ -122,6 +179,7 @@ export default function ProfileScreen() {
           onPress={() => {
             setMnemonicModalVisible(false);
             setShowMnemonic(false);
+            setMnemonic('');
           }}
           style={{ marginTop: spacing.lg }}
         />
@@ -130,7 +188,6 @@ export default function ProfileScreen() {
   );
 }
 
-// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
 const localStyles = StyleSheet.create({
   card: {
     marginBottom: spacing.xl,

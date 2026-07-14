@@ -214,7 +214,7 @@ export default function UnlockScreen({ navigation }) {
     }
   };
 
-  // ===== 7. Основная логика разблокировки =====
+  // ===== 7. Основная логика разблокировки (исправлена) =====
   const performUnlock = async (pwd, fromBiometric = false) => {
     if (!pwd.trim()) {
       shake();
@@ -229,6 +229,7 @@ export default function UnlockScreen({ navigation }) {
     Keyboard.dismiss();
 
     try {
+      // Расшифровываем мнемонику с помощью введённого пароля
       const mnemonic = await decryptMnemonic(encryptedMnemonic, pwd);
 
       if (!mnemonic) {
@@ -254,19 +255,24 @@ export default function UnlockScreen({ navigation }) {
       await storage.removeItem('lockout_end_time');
       Vibration.vibrate([0, 80, 50, 80]);
 
+      // Если разблокировка прошла успешно и биометрия доступна, но пароль ещё не сохранён для биометрии
       if (!fromBiometric && biometricAvailable && !hasBiometricPassword) {
         await savePasswordForBiometric(pwd);
       }
 
+      // Получаем ключи из мнемоники
       const keys = await DarkCrypto.deriveKeyPair(mnemonic);
       const { address } = keys;
 
-      await storage.setItem('mnemonic', mnemonic);
+      // ✅ БЕЗОПАСНОСТЬ: НЕ сохраняем мнемонику в открытом виде!
+      // await storage.setItem('mnemonic', mnemonic);   // УДАЛЕНО
+
       await storage.setItem('userAddress', address);
       setAddress(address);
       setAuthenticated(true);
       setNeedsUnlock(false, null);
 
+      // Получаем nonce, если его нет
       let nonce = await storage.getItem('nonce');
       if (!nonce) {
         try {
@@ -281,6 +287,7 @@ export default function UnlockScreen({ navigation }) {
         }
       }
 
+      // Инициализируем WebSocket и фоновые процессы
       await initWebSocket();
       startHeartbeat();
       startStatusPolling();
@@ -539,7 +546,7 @@ export default function UnlockScreen({ navigation }) {
   );
 }
 
-// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
+// ===== ЛОКАЛЬНЫЕ СТИЛИ (без изменений) =====
 const localStyles = StyleSheet.create({
   container: {
     flex: 1,

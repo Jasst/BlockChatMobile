@@ -12,7 +12,8 @@ const useUserStore = create((set) => ({
   logout: async () => {
     const { storage } = await import('../utils/storage');
     const { clearEncryptedMnemonic } = await import('../utils/secureStorage');
-    await storage.removeItem('mnemonic');
+    // ✅ БЕЗОПАСНОСТЬ: удаляем только зашифрованную версию; plain-мнемоника больше не хранится
+    // await storage.removeItem('mnemonic');   // УДАЛЕНО
     await storage.removeItem('userAddress');
     await clearEncryptedMnemonic();  // удаляем зашифрованную копию
     set({ address: null, isAuthenticated: false, needsUnlock: false, encryptedMnemonic: null });

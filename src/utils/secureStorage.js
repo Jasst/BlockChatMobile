@@ -10,7 +10,6 @@ const KEY_LENGTH = 32; // 256 бит
 const SALT_LENGTH = 16;
 const IV_LENGTH = 12;
 
-// === Вспомогательные функции ===
 function buf2hex(buffer) {
   return Array.from(new Uint8Array(buffer))
     .map(b => b.toString(16).padStart(2, '0'))
@@ -25,11 +24,9 @@ function hex2buf(hex) {
   return bytes;
 }
 
-// === Получение ключа из пароля (исправлено) ===
 async function deriveKey(password, salt) {
   const enc = new TextEncoder();
-  const passwordBytes = enc.encode(password); // теперь Uint8Array
-  // salt уже Uint8Array
+  const passwordBytes = enc.encode(password);
   const key = pbkdf2(sha256, passwordBytes, salt, {
     c: ITERATIONS,
     dkLen: KEY_LENGTH,
@@ -37,7 +34,6 @@ async function deriveKey(password, salt) {
   return key;
 }
 
-// === Шифрование мнемоники ===
 export async function encryptMnemonic(mnemonic, password) {
   const salt = Crypto.getRandomBytes(SALT_LENGTH);
   const iv = Crypto.getRandomBytes(IV_LENGTH);
@@ -55,7 +51,6 @@ export async function encryptMnemonic(mnemonic, password) {
   return JSON.stringify(result);
 }
 
-// === Дешифрование мнемоники ===
 export async function decryptMnemonic(encryptedData, password) {
   try {
     const { salt, iv, ciphertext } = JSON.parse(encryptedData);
@@ -73,23 +68,19 @@ export async function decryptMnemonic(encryptedData, password) {
   }
 }
 
-// Добавить в secureStorage.js:
 export async function hasEncryptedMnemonic() {
   const data = await getEncryptedMnemonic();
   return !!data;
 }
 
-// === Сохранение зашифрованной мнемоники в SecureStore ===
 export async function saveEncryptedMnemonic(encryptedData) {
   await SecureStore.setItemAsync('encrypted_mnemonic', encryptedData);
 }
 
-// === Получение зашифрованной мнемоники из SecureStore ===
 export async function getEncryptedMnemonic() {
   return await SecureStore.getItemAsync('encrypted_mnemonic');
 }
 
-// === Удаление зашифрованной мнемоники ===
 export async function clearEncryptedMnemonic() {
   await SecureStore.deleteItemAsync('encrypted_mnemonic');
 }

@@ -56,11 +56,13 @@ export default function CreateWalletScreen({ navigation }) {
         throw new Error(registerData.error || 'Registration failed');
       }
 
-      await storage.setItem('mnemonic', newMnemonic);
+      // ✅ БЕЗОПАСНОСТЬ: НЕ сохраняем мнемонику в открытом виде!
+      // await storage.setItem('mnemonic', newMnemonic);   // УДАЛЕНО
+
       await storage.setItem('userAddress', address);
       setAddress(address);
       setAuthenticated(true);
-      setMnemonic(newMnemonic);
+      setMnemonic(newMnemonic); // только для отображения на экране (пока пользователь не закрыл)
 
       if (registerData.nonce) {
         await storage.setItem('nonce', registerData.nonce);
@@ -162,7 +164,6 @@ export default function CreateWalletScreen({ navigation }) {
   );
 }
 
-// ===== ЛОКАЛЬНЫЕ СТИЛИ (только уникальные) =====
 const localStyles = StyleSheet.create({
   content: {
     flexGrow: 1,
